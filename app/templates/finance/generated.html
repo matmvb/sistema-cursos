@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import icon %}
+{% from "partials/ui.html" import enrollment_status_chip %}
+
+{% block title %}Resultado da geração{% endblock %}
+{% block page_title %}Mensalidades geradas{% endblock %}
+{% block page_subtitle %}Competência {{ competence_label }}{% endblock %}
+
+{% block content %}
+<section class="finance-grid">
+  <article class="finance-card finance-success">
+    <span class="finance-label">Cobranças criadas</span>
+    <strong class="finance-value">{{ result.created }}</strong>
+    <span class="finance-hint">Novas cobranças nesta confirmação</span>
+  </article>
+  <article class="finance-card finance-warning">
+    <span class="finance-label">Valor total</span>
+    <strong class="finance-value">{{ result.total_cents|cents }}</strong>
+    <span class="finance-hint">Soma das cobranças criadas</span>
+  </article>
+  <article class="finance-card finance-danger">
+    <span class="finance-label">Ignoradas</span>
+    <strong class="finance-value">{{ result.ignored|length }}</strong>
+    <span class="finance-hint">Já geradas ou não elegíveis</span>
+  </article>
+</section>
+
+{% if result.created == 0 %}
+<div class="callout callout-warning">
+  <strong>Nenhuma nova cobrança foi criada</strong>
+  <p>A geração é idempotente: cobranças existentes para esta competência não são duplicadas.</p>
+</div>
+{% endif %}
+
+{% if result.created_invoices %}
+<section class="panel">
+  <header class="panel-header">
+    <div><h2 class="panel-title">Cobranças criadas</h2><p class="panel-subtitle">Detalhe da confirmação</p></div>
+  </header>
+  <div class="panel-body-flush">
+    <table class="table table-stack">
+      <thead><tr><th>Aluno</th><th>Vencimento</th><th class="text-right">Valor</th><th class="text-right">Ações</th></tr></thead>
+      <tbody>
+        {% for invoice in result.created_invoices %}
+        <tr>
+          <td data-label="Aluno">{{ invoice.student.name }}</td>
+          <td data-label="Vencimento">{{ invoice.due_date|date_br }}</td>
+          <td data-label="Valor" class="text-right">{{ invoice.total_cents|cents }}</td>
+          <td data-label="Ações" class="text-right"><a class="btn btn-sm btn-secondary" href="/financeiro/cobrancas/{{ invoice.id }}">Detalhes</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+
+{% if result.ignored %}
+<section class="panel">
+  <header class="panel-header">
+    <div><h2 class="panel-title">Matrículas ignoradas</h2><p class="panel-subtitle">Motivos registrados</p></div>
+  </header>
+  <div class="panel-body">
+    <ul class="simple-list">
+      {% for item in result.ignored %}
+      <li>
+        <strong>{{ item.enrollment.student.name }}</strong>
+        <span class="cell-sub">{{ item.reason }}</span>
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+</section>
+{% endif %}
+
+<div class="page-actions">
+  <a class="btn btn-primary" href="/financeiro?competence={{ result.competence }}">Ver cobranças da competência</a>
+  <a class="btn btn-secondary" href="/financeiro">Voltar ao financeiro</a>
+</div>
+{% endblock %}

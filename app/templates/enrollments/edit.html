@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import icon %}
+{% from "partials/forms.html" import field, textarea, select_field %}
+{% from "partials/ui.html" import form_summary, enrollment_status_chip %}
+
+{% block title %}Editar matrícula{% endblock %}
+{% block page_title %}Editar matrícula{% endblock %}
+{% block page_subtitle %}{{ enrollment.student.name }} · {{ enrollment.class_group.name }}{% endblock %}
+
+{% block content %}
+<div class="page-actions">
+  <a class="btn btn-secondary" href="/matriculas/{{ enrollment.id }}">{{ icon('arrow-left') }} Voltar</a>
+  <a class="btn btn-secondary" href="/alunos/{{ enrollment.student.id }}">Ver aluno</a>
+  <a class="btn btn-secondary" href="/turmas/{{ enrollment.class_group.id }}">Ver turma</a>
+</div>
+
+<section class="panel">
+  <header class="panel-header">
+    <div>
+      <h2 class="panel-title">Dados contratados</h2>
+      <p class="panel-subtitle">Aluno, curso e turma não são alterados por esta tela; use a transferência de turma.</p>
+    </div>
+    {{ enrollment_status_chip(enrollment.status) }}
+  </header>
+
+  <form method="post" action="/matriculas/{{ enrollment.id }}/editar" class="form panel-body" data-enrollment-preview>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    {{ form_summary(errors) }}
+
+    <div class="form-section">
+      <h3 class="form-section-title">Vínculo</h3>
+      <div class="detail-grid">
+        <div class="detail-item"><span class="detail-label">Aluno</span><span class="detail-value">{{ enrollment.student.name }}</span></div>
+        <div class="detail-item"><span class="detail-label">Curso</span><span class="detail-value">{{ enrollment.course.name }}</span></div>
+        <div class="detail-item"><span class="detail-label">Turma</span><span class="detail-value">{{ enrollment.class_group.name }}</span></div>
+        <div class="detail-item"><span class="detail-label">Data da matrícula</span><span class="detail-value">{{ enrollment.enrollment_date|date_br }}</span></div>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <h3 class="form-section-title">Datas e vencimento</h3>
+      <div class="form-grid">
+        {{ field('start_date', 'Data de início', form.get('start_date', ''), errors.get('start_date'), type='date', required=True) }}
+        {{ field('due_day', 'Dia de vencimento mensal', form.get('due_day', ''), errors.get('due_day'), type='number', required=True, inputmode='numeric', hint='Dia de 1 a 31.', extra='min="1" max="31"') }}
+      </div>
+    </div>
+
+    <div class="form-section">
+      <h3 class="form-section-title">Condições financeiras</h3>
+      <div class="form-grid">
+        {{ field('contracted_value_cents', 'Valor contratado (R$)', form.get('contracted_value_cents', ''), errors.get('contracted_value_cents'), inputmode='decimal', required=True, extra='data-mask="money" data-contracted') }}
+        {% call select_field('discount_type', 'Tipo de desconto', error=errors.get('discount_type'), required=True) %}
+          <option value="fixed" {{ 'selected' if form.get('discount_type', 'fixed') == 'fixed' }}>Valor fixo (R$)</option>
+          <option value="percent" {{ 'selected' if form.get('discount_type') == 'percent' }}>Percentual (%)</option>
+        {% endcall %}
+        {{ field('discount_value', 'Desconto', form.get('discount_value', '0'), errors.get('discount_value'), inputmode='decimal', hint='Informe R$ para desconto fixo ou % para percentual.', extra='data-discount-value') }}
+      </div>
+
+      <div class="money-preview" aria-live="polite">
+        <div class="money-preview-item"><span>Valor contratado</span><strong data-preview-contracted>R$ 0,00</strong></div>
+        <div class="money-preview-item"><span>Desconto</span><strong data-preview-discount>R$ 0,00</strong></div>
+        <div class="money-preview-item money-preview-total"><span>Valor final</span><strong data-preview-final>R$ 0,00</strong></div>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <h3 class="form-section-title">Justificativa e observações</h3>
+      {{ textarea('justification', 'Motivo da alteração', form.get('justification', ''), errors.get('justification'), rows=2, maxlength=2000, hint='Opcional. Fica registrado no histórico.') }}
+      {{ textarea('notes', 'Observações adicionais', form.get('notes', ''), errors.get('notes'), maxlength=2000) }}
+    </div>
+
+    <div class="form-actions">
+      <button class="btn btn-primary" type="submit">{{ icon('check-square') }} Salvar alterações</button>
+      <a class="btn btn-secondary" href="/matriculas/{{ enrollment.id }}">Cancelar</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ title }} · {{ app_name }}</title>
+  <link rel="icon" href="{{ url_for('static', path='img/favicon.svg') }}" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ url_for('static', path='css/app.css') }}">
+</head>
+<body class="auth-page">
+  {% include "partials/icons.html" %}
+  <main class="error-shell">
+    <div class="brand brand-dark error-brand">
+      <span class="brand-mark">
+        <svg class="icon" aria-hidden="true"><use href="#i-cap"></use></svg>
+      </span>
+      <span class="brand-text">
+        <strong>Gestão de Cursos</strong>
+        <small>Administrativo &amp; Financeiro</small>
+      </span>
+    </div>
+
+    <section class="error-panel">
+      <span class="error-code">{{ status_code_value }}</span>
+      <div class="error-body">
+        <h1>{{ title }}</h1>
+        <p>{{ message }}</p>
+        <div class="error-actions">
+          <a class="btn btn-primary" href="/">Voltar ao painel</a>
+          <a class="btn btn-secondary" href="/servidor">Informações do sistema</a>
+        </div>
+      </div>
+    </section>
+
+    <p class="auth-footnote">{{ app_name }} · v{{ version }}</p>
+  </main>
+</body>
+</html>

@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import icon %}
+{% from "partials/ui.html" import status_chip, detail_item, enrollment_status_chip, occupancy_badge, seat_meter %}
+
+{% block title %}{{ class_group.name }}{% endblock %}
+{% block page_title %}{{ class_group.name }}{% endblock %}
+{% block page_subtitle %}{{ class_group.course.name }} · {{ class_group.weekdays|weekdays }}{% endblock %}
+
+{% block content %}
+<div class="page-actions">
+  <a class="btn btn-secondary" href="/turmas">{{ icon('arrow-left') }} Voltar</a>
+  <a class="btn btn-primary" href="/matriculas/nova?class_id={{ class_group.id }}">{{ icon('plus') }} Nova matrícula</a>
+  <a class="btn btn-secondary" href="/turmas/{{ class_group.id }}/editar">{{ icon('edit') }} Editar</a>
+  <a class="btn btn-secondary" href="/frequencia/turmas/{{ class_group.id }}">{{ icon('check-square') }} Frequência</a>
+  {% if class_group.active %}
+  <form method="post" action="/turmas/{{ class_group.id }}/inativar" class="inline-form"
+        data-confirm="Inativar esta turma? O histórico será preservado.">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <button class="btn btn-danger" type="submit">{{ icon('power') }} Inativar</button>
+  </form>
+  {% else %}
+  <form method="post" action="/turmas/{{ class_group.id }}/reativar" class="inline-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <button class="btn btn-secondary" type="submit">{{ icon('refresh') }} Reativar</button>
+  </form>
+  {% endif %}
+</div>
+
+<div class="grid-2">
+  <section class="panel">
+    <header class="panel-header">
+      <div>
+        <h2 class="panel-title">Dados da turma</h2>
+        <p class="panel-subtitle">Vínculos, horário e capacidade</p>
+      </div>
+      {{ status_chip(class_group.active) }}
+    </header>
+    <div class="panel-body">
+      <div class="detail-grid">
+        {{ detail_item('Identificação', class_group.name) }}
+        {{ detail_item('Curso', class_group.course.name) }}
+        {{ detail_item('Professor', class_group.teacher.name if class_group.teacher else '—') }}
+        {{ detail_item('Capacidade máxima', class_group.capacity ~ ' vagas') }}
+        {{ detail_item('Ocupação atual', occupancy.active ~ ' ativa(s) · ' ~ occupancy.available ~ ' vaga(s) disponível(is)') }}
+        {{ detail_item('Cadastrada em', class_group.created_at|date_br) }}
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <header class="panel-header">
+      <div>
+        <h2 class="panel-title">Horário e período</h2>
+        <p class="panel-subtitle">Dias da semana e datas</p>
+      </div>
+    </header>
+    <div class="panel-body">
+      <div class="detail-grid">
+        {{ detail_item('Dias da semana', class_group.weekdays|weekdays) }}
+        {{ detail_item('Horário', class_group.start_time.strftime('%H:%M') ~ ' às ' ~ class_group.end_time.strftime('%H:%M')) }}
+        {{ detail_item('Início', class_group.start_date|date_br if class_group.start_date else '—') }}
+        {{ detail_item('Encerramento', class_group.end_date|date_br if class_group.end_date else '—') }}
+      </div>
+    </div>
+  </section>
+</div>
+
+<section class="panel">
+  <header class="panel-header">
+    <div>
+      <h2 class="panel-title">Alunos matriculados</h2>
+      <p class="panel-subtitle">{{ occupancy.active }} vaga(s) ocupada(s) de {{ occupancy.capacity }}</p>
+    </div>
+    {{ occupancy_badge(occupancy) }}
+  </header>
+  <div class="panel-body">
+    {{ seat_meter(occupancy) }}
+    <p class="muted small">Somente matrícula ativa ocupa vaga. Suspensas, canceladas e concluídas não ocupam.</p>
+  </div>
+  {% if enrollments %}
+  <div class="panel-body-flush">
+    <table class="table table-stack">
+      <thead>
+        <tr><th>Aluno</th><th>Início</th><th class="text-right">Valor final</th><th>Situação</th><th class="text-right">Ações</th></tr>
+      </thead>
+      <tbody>
+        {% for enrollment in enrollments %}
+        <tr>
+          <td data-label="Aluno"><a class="link-strong" href="/matriculas/{{ enrollment.id }}">{{ enrollment.student.name }}</a></td>
+          <td data-label="Início">{{ enrollment.start_date|date_br }}</td>
+          <td data-label="Valor final" class="text-right">{{ enrollment.final_value_cents|cents }}</td>
+          <td data-label="Situação">{{ enrollment_status_chip(enrollment.status) }}</td>
+          <td data-label="Ações" class="text-right">
+            <a class="btn btn-sm btn-secondary" href="/matriculas/{{ enrollment.id }}">Detalhes</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="panel-body"><p class="muted">Nenhum aluno matriculado nesta turma.</p></div>
+  {% endif %}
+</section>
+
+{% if class_group.notes %}
+<section class="panel">
+  <header class="panel-header"><div><h2 class="panel-title">Observações</h2></div></header>
+  <div class="panel-body"><p class="pre-wrap">{{ class_group.notes }}</p></div>
+</section>
+{% endif %}
+{% endblock %}

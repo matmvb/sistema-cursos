@@ -1,0 +1,48 @@
+{% macro field(name, label, value='', error=None, type='text', required=False, hint=None, placeholder='', autocomplete=None, inputmode=None, maxlength=None, extra='') -%}
+<div class="field{% if error %} has-error{% endif %}">
+  <label for="{{ name }}">{{ label }}{% if required %}<span class="req" aria-hidden="true">*</span>{% endif %}</label>
+  <input id="{{ name }}" name="{{ name }}" type="{{ type }}"
+         value="{{ '' if value is none else value }}"
+         {% if required %}required{% endif %}
+         {% if placeholder %}placeholder="{{ placeholder }}"{% endif %}
+         {% if autocomplete %}autocomplete="{{ autocomplete }}"{% endif %}
+         {% if inputmode %}inputmode="{{ inputmode }}"{% endif %}
+         {% if maxlength %}maxlength="{{ maxlength }}"{% endif %}
+         {% if error %}aria-invalid="true" aria-describedby="{{ name }}-error"{% endif %}
+         {{ extra|safe }}>
+  {% if error %}
+  <span class="field-error" id="{{ name }}-error">{{ error }}</span>
+  {% elif hint %}
+  <span class="field-hint">{{ hint }}</span>
+  {% endif %}
+</div>
+{%- endmacro %}
+
+{% macro textarea(name, label, value='', error=None, hint=None, rows=3, maxlength=None) -%}
+<div class="field{% if error %} has-error{% endif %}">
+  <label for="{{ name }}">{{ label }}</label>
+  <textarea id="{{ name }}" name="{{ name }}" rows="{{ rows }}"
+            {% if maxlength %}maxlength="{{ maxlength }}"{% endif %}
+            {% if error %}aria-invalid="true" aria-describedby="{{ name }}-error"{% endif %}>{{ '' if value is none else value }}</textarea>
+  {% if error %}
+  <span class="field-error" id="{{ name }}-error">{{ error }}</span>
+  {% elif hint %}
+  <span class="field-hint">{{ hint }}</span>
+  {% endif %}
+</div>
+{%- endmacro %}
+
+{% macro select_field(name, label, error=None, required=False, hint=None) -%}
+<div class="field{% if error %} has-error{% endif %}">
+  <label for="{{ name }}">{{ label }}{% if required %}<span class="req" aria-hidden="true">*</span>{% endif %}</label>
+  <select id="{{ name }}" name="{{ name }}" {% if required %}required{% endif %}
+          {% if error %}aria-invalid="true" aria-describedby="{{ name }}-error"{% endif %}>
+    {{ caller() }}
+  </select>
+  {% if error %}
+  <span class="field-error" id="{{ name }}-error">{{ error }}</span>
+  {% elif hint %}
+  <span class="field-hint">{{ hint }}</span>
+  {% endif %}
+</div>
+{%- endmacro %}

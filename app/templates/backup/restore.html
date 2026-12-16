@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import icon %}
+
+{% block title %}Restaurar backup{% endblock %}
+{% block page_title %}Restaurar backup{% endblock %}
+{% block page_subtitle %}Substituição controlada dos dados atuais{% endblock %}
+
+{% block content %}
+<div class="page-actions">
+  <a class="btn btn-secondary" href="/backup">{{ icon('arrow-left') }} Voltar aos backups</a>
+</div>
+
+<div class="callout callout-warning restore-warning">
+  <strong>Atenção: esta operação substitui os dados atuais</strong>
+  <p>O banco de dados em uso será substituído pelo conteúdo do backup selecionado. Um backup de segurança do estado atual será criado antes da restauração.</p>
+  <p>Se a validação ou a substituição falhar, o sistema tentará devolver automaticamente o banco anterior.</p>
+</div>
+
+<section class="panel">
+  <header class="panel-header">
+    <div>
+      <h2 class="panel-title">Backup selecionado</h2>
+      <p class="panel-subtitle">Confira os dados antes de confirmar</p>
+    </div>
+    <span class="chip {{ 'chip-success' if available and record.status == 'valid' else 'chip-danger' }}">
+      {{ 'Disponível' if available and record.status == 'valid' else 'Indisponível' }}
+    </span>
+  </header>
+  <div class="panel-body">
+    <dl class="detail-list">
+      <div><dt>Identificador</dt><dd class="mono">{{ record.id }}</dd></div>
+      <div><dt>Data/hora</dt><dd>{{ record.created_at_text }}</dd></div>
+      <div><dt>Tipo</dt><dd>{{ type_labels.get(record.backup_type, record.backup_type) }}</dd></div>
+      <div><dt>Descrição</dt><dd>{{ record.description or '—' }}</dd></div>
+      <div><dt>Arquivo</dt><dd class="mono">{{ record.filename }}</dd></div>
+      <div><dt>Tamanho</dt><dd>{{ record.size_bytes|bytes if record.size_bytes else '—' }}</dd></div>
+      <div><dt>SHA-256</dt><dd class="mono small">{{ record.sha256 or '—' }}</dd></div>
+      <div><dt>Integridade</dt><dd>{{ 'OK' if record.integrity_ok else 'Falha' }}</dd></div>
+      <div><dt>Situação</dt><dd>{{ {'valid': 'Válido', 'invalid': 'Inválido', 'failed': 'Falha'}.get(record.status, record.status) }}</dd></div>
+    </dl>
+  </div>
+</section>
+
+{% if available and record.status == 'valid' %}
+<section class="panel">
+  <header class="panel-header">
+    <div>
+      <h2 class="panel-title">Confirmação de restauração</h2>
+      <p class="panel-subtitle">Digite a palavra RESTAURAR para liberar a operação</p>
+    </div>
+  </header>
+  <form method="post" action="/backup/{{ record.id }}/restaurar" class="form panel-body" data-restore-form>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div class="field">
+      <label for="confirmation">Confirmação <span class="req" aria-hidden="true">*</span></label>
+      <input id="confirmation" name="confirmation" type="text" required autocomplete="off"
+             spellcheck="false" placeholder="RESTAURAR">
+      <span class="field-hint">A operação não pode ser desfeita pela interface após a conclusão.</span>
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-danger" type="submit">{{ icon('database') }} Restaurar dados</button>
+      <a class="btn btn-secondary" href="/backup">Cancelar</a>
+    </div>
+  </form>
+</section>
+{% else %}
+<section class="panel">
+  <div class="panel-body">
+    <div class="alert alert-danger" role="alert">
+      <span class="alert-text">Este backup não está disponível ou não foi validado. Verifique a integridade antes de restaurar.</span>
+    </div>
+    <a class="btn btn-secondary" href="/backup">Voltar aos backups</a>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

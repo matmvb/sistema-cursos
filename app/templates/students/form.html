@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import icon %}
+{% from "partials/forms.html" import field, textarea %}
+{% from "partials/ui.html" import form_summary %}
+
+{% block title %}{{ 'Editar aluno' if is_edit else 'Novo aluno' }}{% endblock %}
+{% block page_title %}{{ 'Editar aluno' if is_edit else 'Novo aluno' }}{% endblock %}
+{% block page_subtitle %}{{ student.name if is_edit else 'Cadastro de aluno e vínculo com responsáveis' }}{% endblock %}
+
+{% block content %}
+<section class="panel">
+  <header class="panel-header">
+    <div>
+      <h2 class="panel-title">Dados do aluno</h2>
+      <p class="panel-subtitle">Campos com <span class="req">*</span> são obrigatórios</p>
+    </div>
+  </header>
+
+  <form method="post"
+        action="{% if is_edit %}/alunos/{{ student.id }}/editar{% else %}/alunos/novo{% endif %}"
+        class="form panel-body">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    {{ form_summary(errors) }}
+
+    <div class="form-section">
+      <h3 class="form-section-title">Dados pessoais</h3>
+      <div class="form-grid">
+        {{ field('name', 'Nome completo', form.get('name', ''), errors.get('name'), required=True, maxlength=150) }}
+        {{ field('cpf', 'CPF', form.get('cpf', ''), errors.get('cpf'), hint='Opcional. Validação dos dígitos verificadores.', inputmode='numeric', maxlength=14, extra='data-mask="cpf"') }}
+        {{ field('birth_date', 'Data de nascimento', form.get('birth_date', ''), errors.get('birth_date'), type='date', required=True) }}
+        {{ field('phone', 'Telefone', form.get('phone', ''), errors.get('phone'), inputmode='tel', maxlength=16, extra='data-mask="phone"') }}
+        {{ field('email', 'E-mail', form.get('email', ''), errors.get('email'), type='email', maxlength=150) }}
+      </div>
+    </div>
+
+    <div class="form-section">
+      <h3 class="form-section-title">Endereço</h3>
+      <div class="form-grid form-grid-3">
+        {{ field('cep', 'CEP', form.get('cep', ''), errors.get('cep'), inputmode='numeric', maxlength=9, extra='data-mask="cep"') }}
+        {{ field('street', 'Logradouro', form.get('street', ''), errors.get('street'), maxlength=150) }}
+        {{ field('number', 'Número', form.get('number', ''), errors.get('number'), maxlength=20) }}
+        {{ field('complement', 'Complemento', form.get('complement', ''), errors.get('complement'), maxlength=80) }}
+        {{ field('district', 'Bairro', form.get('district', ''), errors.get('district'), maxlength=80) }}
+        {{ field('city', 'Cidade', form.get('city', ''), errors.get('city'), maxlength=100) }}
+        {{ field('state', 'UF', form.get('state', ''), errors.get('state'), maxlength=2, placeholder='SP', extra='data-uppercase="true"') }}
+      </div>
+    </div>
+
+    <div class="form-section">
+      <h3 class="form-section-title">Responsáveis <span class="req">*</span></h3>
+      {% if guardians %}
+      <p class="form-section-help">Marque um ou mais responsáveis e indique quem responde financeiramente.</p>
+      <div class="guardian-picker">
+        {% for guardian in guardians %}
+        <label class="guardian-option">
+          <input type="checkbox" name="guardian_ids" value="{{ guardian.id }}"
+                 {{ 'checked' if guardian.id in selected_guardians }}>
+          <span class="guardian-info">
+            <strong>{{ guardian.name }}</strong>
+            <small>
+              {% if guardian.cpf %}CPF {{ guardian.cpf|cpf }}{% else %}CPF não informado{% endif %}
+              {% if guardian.phone_primary %} · {{ guardian.phone_primary|phone }}{% endif %}
+            </small>
+          </span>
+        </label>
+        {% endfor %}
+      </div>
+      {% if errors.get('guardian_ids') %}<span class="field-error">{{ errors.get('guardian_ids') }}</span>{% endif %}
+
+      <div class="form-grid">
+        <div class="field{% if errors.get('financial_guardian_id') %} has-error{% endif %}">
+          <label for="financial_guardian_id">Responsável financeiro <span class="req" aria-hidden="true">*</span></label>
+          <select id="financial_guardian_id" name="financial_guardian_id" required data-financial-select>
+            <option value="">Selecione o responsável financeiro</option>
+            {% for guardian in guardians %}
+            <option value="{{ guardian.id }}" {{ 'selected' if financial_selected == guardian.id|string }}>{{ guardian.name }}</option>
+            {% endfor %}
+          </select>
+          {% if errors.get('financial_guardian_id') %}
+          <span class="field-error">{{ errors.get('financial_guardian_id') }}</span>
+          {% else %}
+          <span class="field-hint">Deve ser um dos responsáveis marcados acima.</span>
+          {% endif %}
+        </div>
+      </div>
+      {% else %}
+      <div class="callout callout-warning">
+        <strong>Nenhum responsável ativo cadastrado</strong>
+        <p>Cadastre um responsável antes de incluir o aluno.
+          <a href="/responsaveis/novo" target="_blank" rel="noopener">Abrir cadastro de responsável</a>.</p>
+      </div>
+      {% endif %}
+    </div>
+
+    <div class="form-section">
+      <h3 class="form-section-title">Observações</h3>
+      {{ textarea('notes', 'Observações adicionais', form.get('notes', ''), errors.get('notes'), maxlength=2000) }}
+    </div>
+
+    <div class="form-actions">
+      <button class="btn btn-primary" type="submit">{{ icon('check-square') }} Salvar aluno</button>
+      <a class="btn btn-secondary" href="{% if is_edit %}/alunos/{{ student.id }}{% else %}/alunos{% endif %}">Cancelar</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

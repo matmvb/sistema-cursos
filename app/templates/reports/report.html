@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import icon %}
+{% from "partials/ui.html" import form_summary, pagination %}
+
+{% macro report_cell(value, column) -%}
+{%- if value is none or value == '' -%}—
+{%- elif column.kind == 'money' -%}{{ value|cents }}
+{%- elif column.kind == 'date' -%}{{ value|date_br }}
+{%- elif column.kind == 'datetime' -%}{{ value|datetime_br }}
+{%- elif column.kind == 'percent' -%}{{ value|percent_value }}
+{%- else -%}{{ value }}
+{%- endif -%}
+{%- endmacro %}
+
+{% block title %}{{ definition.title }} · Relatórios{% endblock %}
+{% block page_title %}{{ definition.title }}{% endblock %}
+{% block page_subtitle %}{{ definition.description }}{% endblock %}
+
+{% block content %}
+<div class="page-actions">
+  <a class="btn btn-secondary" href="/relatorios">{{ icon('arrow-left') }} Relatórios</a>
+  <a class="btn btn-secondary" href="/relatorios/{{ definition.slug }}/pdf{% if export_query %}?{{ export_query }}{% endif %}">{{ icon('file-text') }} PDF</a>
+  <a class="btn btn-secondary" href="/relatorios/{{ definition.slug }}/xlsx{% if export_query %}?{{ export_query }}{% endif %}">{{ icon('table') }} Excel</a>
+</div>
+
+<section class="panel">
+  <header class="panel-header">
+    <div>
+      <h2 class="panel-title">Filtros</h2>
+      <p class="panel-subtitle">Ajuste os critérios e gere o relatório. A exportação usa os mesmos filtros.</p>
+    </div>
+  </header>
+  <form method="get" action="/relatorios/{{ definition.slug }}" class="form panel-body" data-report-form>
+    {{ form_summary(errors) }}
+    <div class="report-filter-grid">
+      {% for spec in filters %}
+      <div class="field{% if errors.get(spec.name) %} has-error{% endif %}{% if spec.wide %} field-wide{% endif %}">
+        <label for="f-{{ spec.name }}">{{ spec.label }}{% if spec.required %}<span class="req" aria-hidden="true">*</span>{% endif %}</label>
+        {% if spec.kind == 'select' %}
+        <select id="f-{{ spec.name }}" name="{{ spec.name }}"
+                {% if spec.required %}required{% endif %}
+                {% if errors.get(spec.name) %}aria-invalid="true"{% endif %}>
+          {% if spec.required %}
+          <option value="">Selecione...</option>
+          {% else %}
+          <option value="all" {{ 'selected' if raw_values.get(spec.name, 'all') in ('', 'all') }}>Todos</option>
+          {% endif %}
+          {% for choice in choices.get(spec.choices, []) %}
+          {% if spec.required or choice.value != 'all' %}
+          <option value="{{ choice.value }}" {{ 'selected' if raw_values.get(spec.name, '')|string == choice.value|string }}>{{ choice.label }}</option>
+          {% endif %}
+          {% endfor %}
+        </select>
+        {% elif spec.kind == 'date' %}
+        <input id="f-{{ spec.name }}" name="{{ spec.name }}" type="date" value="{{ raw_values.get(spec.name, '') }}"
+               {% if errors.get(spec.name) %}aria-invalid="true"{% endif %}>
+        {% elif spec.kind == 'competence' %}
+        <input id="f-{{ spec.name }}" name="{{ spec.name }}" type="text" inputmode="numeric"
+               placeholder="MM/AAAA" value="{{ raw_values.get(spec.name, '') }}"
+               {% if errors.get(spec.name) %}aria-invalid="true"{% endif %}>
+        {% else %}
+        <input id="f-{{ spec.name }}" name="{{ spec.name }}" type="search" value="{{ raw_values.get(spec.name, '') }}"
+               placeholder="{{ spec.placeholder }}"
+               {% if errors.get(spec.name) %}aria-invalid="true"{% endif %}>
+        {% endif %}
+        {% if errors.get(spec.name) %}
+        <span class="field-error">{{ errors.get(spec.name) }}</span>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-primary" type="submit" data-report-submit>{{ icon('chart') }} Gerar relatório</button>
+      <a class="btn btn-secondary" href="/relatorios/{{ definition.slug }}">Limpar filtros</a>
+    </div>
+  </form>
+</section>
+
+{% if result %}
+<section class="panel report-result-meta">
+  <div class="panel-body report-meta-line">
+    <span><strong>Gerado em:</strong> {{ result.generated_at|datetime_br }}</span>
+    <span><strong>Filtros:</strong> {{ result.filters_summary|join(' · ') }}</span>
+  </div>
+</section>
+
+<section class="finance-grid finance-grid-4 report-kpis" aria-label="Indicadores do relatório">
+  {% for item in result.summary %}
+  <article class="finance-card">
+    <span class="finance-label">{{ item.label }}</span>
+    <strong class="finance-value">{{ item.value }}</strong>
+    {% if item.hint %}<span class="finance-hint">{{ item.hint }}</span>{% endif %}
+  </article>
+  {% endfor %}
+</section>
+
+{% for table in result.tables %}
+<section class="panel">
+  <header class="panel-header">
+    <div>
+      <h2 class="panel-title">{{ table.title }}</h2>
+      <p class="panel-subtitle">
+        {{ table.total_rows }} registro(s)
+        {% if table.limited %} · prévia limitada a {{ table.rows|length }}{% endif %}
+      </p>
+    </div>
+  </header>
+  {% if table.rows %}
+  <div class="panel-body-flush table-scroll">
+    <table class="table table-stack report-table">
+      <thead>
+        <tr>
+          {% for column in table.columns %}
+          <th class="{{ 'text-right' if column.align == 'right' }}">{{ column.label }}</th>
+          {% endfor %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in table.rows %}
+        <tr>
+          {% for column in table.columns %}
+          <td data-label="{{ column.label }}" class="{{ 'text-right nowrap' if column.align == 'right' }}">{{ report_cell(row.get(column.key), column) }}</td>
+          {% endfor %}
+        </tr>
+        {% endfor %}
+      </tbody>
+      {% if table.totals %}
+      <tfoot>
+        <tr class="report-total-row">
+          {% for column in table.columns %}
+          <td data-label="{{ column.label }}" class="{{ 'text-right nowrap' if column.align == 'right' }}">
+            {% if loop.first %}{{ table.totals.get('_label', 'Total') }}{% elif column.key in table.totals %}{{ report_cell(table.totals.get(column.key), column) }}{% endif %}
+          </td>
+          {% endfor %}
+        </tr>
+      </tfoot>
+      {% endif %}
+    </table>
+  </div>
+  {% if table.limited %}
+  <div class="panel-body report-limit-note">
+    A tela exibe os primeiros {{ table.rows|length }} de {{ table.total_rows }} registros.
+    Use PDF ou Excel para exportar o conjunto completo.
+  </div>
+  {% endif %}
+  {% else %}
+  <div class="panel-body"><p class="muted">Nenhum registro encontrado para os filtros informados.</p></div>
+  {% endif %}
+</section>
+{% endfor %}
+{% endif %}
+{% endblock %}

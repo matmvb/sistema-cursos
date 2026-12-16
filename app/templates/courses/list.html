@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import icon %}
+{% from "partials/ui.html" import pagination, empty_state, status_chip %}
+
+{% block title %}Cursos{% endblock %}
+{% block page_title %}Cursos{% endblock %}
+{% block page_subtitle %}Catálogo de cursos e valores de referência{% endblock %}
+
+{% block content %}
+<section class="panel">
+  <header class="panel-header panel-header-toolbar">
+    <form method="get" action="/cursos" class="toolbar">
+      <div class="toolbar-search">
+        {{ icon('search') }}
+        <input type="search" name="q" value="{{ q }}" placeholder="Buscar por nome ou descrição" aria-label="Buscar cursos">
+      </div>
+      <div class="toolbar-filters">
+        <select name="status" aria-label="Filtrar por situação" data-auto-submit>
+          <option value="all" {{ 'selected' if status == 'all' }}>Todas as situações</option>
+          <option value="active" {{ 'selected' if status == 'active' }}>Ativos</option>
+          <option value="inactive" {{ 'selected' if status == 'inactive' }}>Inativos</option>
+        </select>
+        <button class="btn btn-secondary" type="submit">Filtrar</button>
+        <a class="btn btn-primary" href="/cursos/novo">{{ icon('plus') }} Novo curso</a>
+      </div>
+    </form>
+  </header>
+
+  {% if page_obj.items %}
+  <div class="panel-body-flush">
+    <table class="table table-stack">
+      <thead>
+        <tr><th>Curso</th><th>Carga horária</th><th>Duração</th><th>Valor de referência</th><th>Situação</th><th class="text-right">Ações</th></tr>
+      </thead>
+      <tbody>
+        {% for course in page_obj.items %}
+        <tr>
+          <td data-label="Curso"><a class="link-strong" href="/cursos/{{ course.id }}">{{ course.name }}</a></td>
+          <td data-label="Carga horária">{{ course.workload_hours ~ ' h' if course.workload_hours is not none else '—' }}</td>
+          <td data-label="Duração">{{ course.duration_months ~ ' meses' if course.duration_months is not none else '—' }}</td>
+          <td data-label="Valor de referência" class="nowrap">{{ course.default_price_cents|cents }}</td>
+          <td data-label="Situação">{{ status_chip(course.active) }}</td>
+          <td data-label="Ações" class="text-right">
+            <a class="btn btn-sm btn-secondary" href="/cursos/{{ course.id }}">Detalhes</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="panel-body">
+    {{ empty_state('Nenhum curso encontrado', 'Ajuste a busca ou cadastre o primeiro curso.', '/cursos/novo', 'Novo curso') }}
+  </div>
+  {% endif %}
+
+  {{ pagination(page_obj, request) }}
+</section>
+{% endblock %}

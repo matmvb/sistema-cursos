@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import icon %}
+
+{% block title %}Relatórios{% endblock %}
+{% block page_title %}Relatórios{% endblock %}
+{% block page_subtitle %}Consultas administrativas, financeiras e acadêmicas em PDF e Excel{% endblock %}
+
+{% block content %}
+<div class="page-actions">
+  <span class="chip chip-info">{{ total_reports }} relatório(s) disponível(is)</span>
+</div>
+
+{% for slug, label, description, reports in categories %}
+<section class="report-category" id="categoria-{{ slug }}">
+  <header class="report-category-header">
+    <div>
+      <h2 class="report-category-title">{{ label }}</h2>
+      <p class="report-category-subtitle">{{ description }}</p>
+    </div>
+    <span class="chip chip-neutral">{{ reports|length }}</span>
+  </header>
+  <div class="report-grid">
+    {% for report in reports %}
+    <a class="report-card" href="/relatorios/{{ report.slug }}">
+      <span class="report-card-icon">{{ icon('chart') }}</span>
+      <span class="report-card-body">
+        <strong>{{ report.title }}</strong>
+        <span>{{ report.description }}</span>
+      </span>
+      <span class="report-card-arrow" aria-hidden="true">→</span>
+    </a>
+    {% endfor %}
+  </div>
+</section>
+{% endfor %}
+{% endblock %}

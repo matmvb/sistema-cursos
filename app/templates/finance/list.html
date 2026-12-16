@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import icon %}
+{% from "partials/ui.html" import pagination, empty_state %}
+
+{% block title %}Financeiro{% endblock %}
+{% block page_title %}Financeiro{% endblock %}
+{% block page_subtitle %}Cobranças, recebimentos, saldos e situações{% endblock %}
+
+{% block content %}
+<section class="finance-grid finance-grid-4" aria-label="Totais do filtro">
+  <article class="finance-card finance-success">
+    <span class="finance-label">Recebido</span>
+    <strong class="finance-value">{{ totals.received_cents|cents }}</strong>
+    <span class="finance-hint">Pagamentos líquidos das cobranças filtradas</span>
+  </article>
+  <article class="finance-card finance-warning">
+    <span class="finance-label">A vencer</span>
+    <strong class="finance-value">{{ totals.pending_cents|cents }}</strong>
+    <span class="finance-hint">{{ totals.pending_count }} cobrança(s) em aberto</span>
+  </article>
+  <article class="finance-card finance-danger">
+    <span class="finance-label">Vencido</span>
+    <strong class="finance-value">{{ totals.overdue_cents|cents }}</strong>
+    <span class="finance-hint">{{ totals.overdue_count }} cobrança(s) vencida(s)</span>
+  </article>
+  <article class="finance-card">
+    <span class="finance-label">Total cobrado</span>
+    <strong class="finance-value">{{ totals.charged_cents|cents }}</strong>
+    <span class="finance-hint">{{ totals.count }} cobrança(s) no filtro</span>
+  </article>
+</section>
+
+<section class="panel">
+  <header class="panel-header panel-header-toolbar">
+    <form method="get" action="/financeiro" class="toolbar">
+      <div class="toolbar-search">
+        {{ icon('search') }}
+        <input type="search" name="q" value="{{ q }}" placeholder="Buscar por aluno, CPF ou e-mail" aria-label="Buscar cobranças">
+      </div>
+      <div class="toolbar-filters">
+        <select name="competence" aria-label="Filtrar por competência" data-auto-submit>
+          <option value="">Todas as competências</option>
+          {% for item in competences %}
+          <option value="{{ item }}" {{ 'selected' if competence == item }}>{{ item|competence }}</option>
+          {% endfor %}
+        </select>
+        <select name="status" aria-label="Filtrar por situação" data-auto-submit>
+          <option value="all" {{ 'selected' if status == 'all' }}>Todas as situações</option>
+          {% for value in status_values %}
+          <option value="{{ value }}" {{ 'selected' if status == value }}>{{ status_options[value] }}</option>
+          {% endfor %}
+        </select>
+        <select name="course_id" aria-label="Filtrar por curso" data-auto-submit>
+          <option value="">Todos os cursos</option>
+          {% for course in courses %}
+          <option value="{{ course.id }}" {{ 'selected' if selected_course_id == course.id }}>{{ course.name }}</option>
+          {% endfor %}
+        </select>
+        <button class="btn btn-secondary" type="submit">Filtrar</button>
+        <a class="btn btn-primary" href="/financeiro/gerar">{{ icon('plus') }} Gerar mensalidades</a>
+      </div>
+    </form>
+  </header>
+
+  {% if page_obj.items %}
+  <div class="panel-body-flush">
+    <table class="table table-stack">
+      <thead>
+        <tr>
+          <th>Aluno</th>
+          <th>Competência</th>
+          <th>Vencimento</th>
+          <th class="text-right">Total</th>
+          <th class="text-right">Pago</th>
+          <th class="text-right">Saldo</th>
+          <th>Situação</th>
+          <th class="text-right">Ações</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for view in page_obj.items %}
+        <tr>
+          <td data-label="Aluno">
+            <a class="link-strong" href="/financeiro/cobrancas/{{ view.invoice.id }}">{{ view.invoice.student.name }}</a>
+            <span class="cell-sub">{{ view.invoice.description }}</span>
+          </td>
+          <td data-label="Competência">{{ view.invoice.competence|competence }}</td>
+          <td data-label="Vencimento" class="nowrap">{{ view.invoice.due_date|date_br }}</td>
+          <td data-label="Total" class="text-right nowrap">{{ view.invoice.total_cents|cents }}</td>
+          <td data-label="Pago" class="text-right nowrap">{{ view.paid_cents|cents }}</td>
+          <td data-label="Saldo" class="text-right nowrap">{{ view.balance_cents|cents }}</td>
+          <td data-label="Situação"><span class="chip chip-{{ view.status_tone }}">{{ view.status_label }}</span></td>
+          <td data-label="Ações" class="text-right">
+            <a class="btn btn-sm btn-secondary" href="/financeiro/cobrancas/{{ view.invoice.id }}">Detalhes</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="panel-body">
+    {{ empty_state('Nenhuma cobrança encontrada', 'Ajuste os filtros ou gere as mensalidades do período.', '/financeiro/gerar', 'Gerar mensalidades') }}
+  </div>
+  {% endif %}
+
+  {{ pagination(page_obj, request) }}
+</section>
+{% endblock %}

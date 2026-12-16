@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import icon %}
+{% from "partials/forms.html" import field %}
+{% from "partials/ui.html" import form_summary %}
+
+{% block title %}Gerar mensalidades{% endblock %}
+{% block page_title %}Gerar mensalidades{% endblock %}
+{% block page_subtitle %}Geração mensal em lote, com prévia e idempotência{% endblock %}
+
+{% block content %}
+<div class="page-actions">
+  <a class="btn btn-secondary" href="/financeiro">{{ icon('arrow-left') }} Voltar ao financeiro</a>
+</div>
+
+<section class="panel">
+  <header class="panel-header">
+    <div>
+      <h2 class="panel-title">Período e matrículas</h2>
+      <p class="panel-subtitle">A primeira cobrança é de mês cheio; não há pro-rata</p>
+    </div>
+  </header>
+
+  <form method="post" action="/financeiro/gerar/previa" class="form panel-body">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    {{ form_summary(errors) }}
+
+    <div class="form-section">
+      <h3 class="form-section-title">Competência</h3>
+      <div class="form-grid">
+        {{ field('competence', 'Mês/ano da cobrança', form.get('competence', current_competence), errors.get('competence'), type='month', required=True, hint='Pode ser um mês futuro. A competência é única por matrícula.') }}
+      </div>
+    </div>
+
+    <div class="form-section">
+      <h3 class="form-section-title">Matrículas</h3>
+      {% if enrollments %}
+      <label class="select-all">
+        <input type="checkbox" data-select-all {{ 'checked' if selected_ids|length == enrollments|length }}>
+        <span>Selecionar todas as matrículas</span>
+      </label>
+      <div class="enrollment-picker">
+        {% for enrollment in enrollments %}
+        <label class="enrollment-option">
+          <input type="checkbox" name="enrollment_ids" value="{{ enrollment.id }}"
+                 {{ 'checked' if enrollment.id in selected_ids }} data-enrollment-checkbox>
+          <span class="enrollment-info">
+            <strong>{{ enrollment.student.name }}</strong>
+            <small>
+              {{ enrollment.course.name }} · início {{ enrollment.start_date|date_br }}
+              · {{ enrollment.final_value_cents|cents }} · {{ enrollment.status|enrollment_status }}
+            </small>
+          </span>
+        </label>
+        {% endfor %}
+      </div>
+      {% else %}
+      <p class="muted">Nenhuma matrícula cadastrada.</p>
+      {% endif %}
+      <p class="form-section-help">Matrículas suspensas, canceladas ou concluídas, já geradas ou com início posterior serão ignoradas e listadas na prévia.</p>
+    </div>
+
+    <div class="form-actions">
+      <button class="btn btn-primary" type="submit">{{ icon('search') }} Gerar prévia</button>
+      <a class="btn btn-secondary" href="/financeiro">Cancelar</a>
+    </div>
+  </form>
+</section>
+
+{% if preview %}
+<section class="panel">
+  <header class="panel-header">
+    <div>
+      <h2 class="panel-title">Prévia da geração</h2>
+      <p class="panel-subtitle">Competência {{ preview.competence|competence }} · nenhuma cobrança foi gravada ainda</p>
+    </div>
+    <span class="chip chip-info">{{ preview.count }} elegível(is)</span>
+  </header>
+  <div class="panel-body">
+    <div class="finance-grid">
+      <article class="finance-card finance-success">
+        <span class="finance-label">Cobranças a gerar</span>
+        <strong class="finance-value">{{ preview.count }}</strong>
+        <span class="finance-hint">Somente matrículas elegíveis</span>
+      </article>
+      <article class="finance-card finance-warning">
+        <span class="finance-label">Valor total previsto</span>
+        <strong class="finance-value">{{ preview.total_cents|cents }}</strong>
+        <span class="finance-hint">Soma dos valores finais das matrículas</span>
+      </article>
+      <article class="finance-card finance-danger">
+        <span class="finance-label">Ignoradas</span>
+        <strong class="finance-value">{{ preview.ignored|length }}</strong>
+        <span class="finance-hint">Já geradas, inativas ou fora do período</span>
+      </article>
+    </div>
+  </div>
+
+  {% if preview.eligible %}
+  <div class="panel-body-flush">
+    <table class="table table-stack">
+      <thead>
+        <tr><th>Aluno</th><th>Curso</th><th>Vencimento</th><th class="text-right">Valor final</th></tr>
+      </thead>
+      <tbody>
+        {% for item in preview.eligible %}
+        <tr>
+          <td data-label="Aluno">{{ item.student.name }}</td>
+          <td data-label="Curso">{{ item.course.name }}</td>
+          <td data-label="Vencimento">{{ item.due_date|date_br }}</td>
+          <td data-label="Valor final" class="text-right">{{ item.total_cents|cents }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="panel-body"><p class="muted">Nenhuma matrícula elegível para esta competência.</p></div>
+  {% endif %}
+
+  {% if preview.ignored %}
+  <div class="panel-body">
+    <h3 class="form-section-title">Matrículas ignoradas</h3>
+    <ul class="simple-list">
+      {% for item in preview.ignored %}
+      <li>
+        <strong>{{ item.enrollment.student.name }}</strong>
+        <span class="cell-sub">{{ item.reason }}</span>
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% endif %}
+
+  {% if preview.eligible %}
+  <div class="panel-body form-actions">
+    <form method="post" action="/financeiro/gerar" class="inline-form"
+          data-confirm="Confirmar a geração de {{ preview.count }} cobrança(s) para {{ preview.competence|competence }}?">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="competence" value="{{ preview.competence }}">
+      {% for enrollment_id in selected_ids %}
+      <input type="hidden" name="enrollment_ids" value="{{ enrollment_id }}">
+      {% endfor %}
+      <button class="btn btn-primary" type="submit">{{ icon('check-square') }} Confirmar geração</button>
+    </form>
+  </div>
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}

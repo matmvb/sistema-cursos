@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import icon %}
+{% from "partials/ui.html" import status_chip, detail_item %}
+
+{% block title %}{{ teacher.name }}{% endblock %}
+{% block page_title %}{{ teacher.name }}{% endblock %}
+{% block page_subtitle %}Professor desde {{ teacher.created_at|date_br }}{% endblock %}
+
+{% block content %}
+<div class="page-actions">
+  <a class="btn btn-secondary" href="/professores">{{ icon('arrow-left') }} Voltar</a>
+  <a class="btn btn-primary" href="/professores/{{ teacher.id }}/editar">{{ icon('edit') }} Editar</a>
+  {% if teacher.active %}
+  <form method="post" action="/professores/{{ teacher.id }}/inativar" class="inline-form"
+        data-confirm="Inativar este professor? O histórico será preservado.">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <button class="btn btn-danger" type="submit">{{ icon('power') }} Inativar</button>
+  </form>
+  {% else %}
+  <form method="post" action="/professores/{{ teacher.id }}/reativar" class="inline-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <button class="btn btn-secondary" type="submit">{{ icon('refresh') }} Reativar</button>
+  </form>
+  {% endif %}
+</div>
+
+<div class="grid-2">
+  <section class="panel">
+    <header class="panel-header">
+      <div>
+        <h2 class="panel-title">Dados do professor</h2>
+        <p class="panel-subtitle">Identificação e situação</p>
+      </div>
+      {{ status_chip(teacher.active) }}
+    </header>
+    <div class="panel-body">
+      <div class="detail-grid">
+        {{ detail_item('Nome completo', teacher.name) }}
+        {{ detail_item('Telefone', teacher.phone|phone) }}
+        {{ detail_item('E-mail', teacher.email) }}
+        {{ detail_item('Cadastrado em', teacher.created_at|date_br) }}
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <header class="panel-header">
+      <div>
+        <h2 class="panel-title">Turmas</h2>
+        <p class="panel-subtitle">{{ teacher.classes|length }} turma(s) vinculada(s)</p>
+      </div>
+    </header>
+    <div class="panel-body">
+      {% if teacher.classes %}
+      <ul class="simple-list">
+        {% for class_group in teacher.classes %}
+        <li>
+          <a class="link-strong" href="/turmas/{{ class_group.id }}">{{ class_group.name }}</a>
+          <span class="cell-sub">{{ class_group.course.name }} · {{ class_group.weekdays|weekdays }}</span>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="muted">Nenhuma turma vinculada.</p>
+      {% endif %}
+    </div>
+  </section>
+</div>
+
+{% if teacher.notes %}
+<section class="panel">
+  <header class="panel-header"><div><h2 class="panel-title">Observações</h2></div></header>
+  <div class="panel-body"><p class="pre-wrap">{{ teacher.notes }}</p></div>
+</section>
+{% endif %}
+{% endblock %}

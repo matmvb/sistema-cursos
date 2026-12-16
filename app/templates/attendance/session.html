@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import icon %}
+{% from "partials/forms.html" import textarea %}
+{% from "partials/ui.html" import session_status_chip, attendance_status_chip, form_summary %}
+
+{% block title %}Aula {{ session.date|date_br }}{% endblock %}
+{% block page_title %}{{ session.class_group.name }} · {{ session.date|date_br }}{% endblock %}
+{% block page_subtitle %}{{ session.class_group.course.name }} · frequência da aula{% endblock %}
+
+{% block content %}
+<div class="page-actions">
+  <a class="btn btn-secondary" href="/frequencia/turmas/{{ session.class_id }}">{{ icon('arrow-left') }} Turma</a>
+  {% if session.status != 'cancelled' %}
+  <a class="btn btn-secondary" href="/frequencia/aulas/{{ session.id }}/editar">{{ icon('edit') }} Editar aula</a>
+  <form method="post" action="/frequencia/aulas/{{ session.id }}/cancelar" class="inline-form"
+        data-confirm="Cancelar esta aula? O histórico será preservado e ela não contará na frequência.">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <button class="btn btn-danger" type="submit">{{ icon('power') }} Cancelar aula</button>
+  </form>
+  {% endif %}
+  <a class="btn btn-secondary" href="/frequencia/turmas/{{ session.class_id }}/relatorio">{{ icon('chart') }} Relatório</a>
+  {{ session_status_chip(session.status) }}
+</div>
+
+<section class="finance-grid finance-grid-4">
+  <article class="finance-card finance-success">
+    <span class="finance-label">Presenças</span>
+    <strong class="finance-value">{{ stats.present }}</strong>
+    <span class="finance-hint">Registros nesta aula</span>
+  </article>
+  <article class="finance-card finance-danger">
+    <span class="finance-label">Faltas</span>
+    <strong class="finance-value">{{ stats.absent }}</strong>
+    <span class="finance-hint">Sem justificativa</span>
+  </article>
+  <article class="finance-card finance-warning">
+    <span class="finance-label">Justificadas</span>
+    <strong class="finance-value">{{ stats.justified }}</strong>
+    <span class="finance-hint">Não contam como presença</span>
+  </article>
+  <article class="finance-card">
+    <span class="finance-label">Frequência da aula</span>
+    <strong class="finance-value">{{ stats.percent_text }}</strong>
+    <span class="finance-hint">{{ stats.total }} registro(s)</span>
+  </article>
+</section>
+
+{% if session.description or session.notes %}
+<section class="panel">
+  <div class="panel-body">
+    {% if session.description %}<p class="pre-wrap"><strong>Conteúdo:</strong> {{ session.description }}</p>{% endif %}
+    {% if session.notes %}<p class="pre-wrap"><strong>Observações:</strong> {{ session.notes }}</p>{% endif %}
+  </div>
+</section>
+{% endif %}
+
+{% if session.status == 'cancelled' %}
+<div class="callout callout-warning">
+  <strong>Aula cancelada</strong>
+  <p>Ela não é contada na frequência. Os registros existentes foram preservados e não podem ser alterados.</p>
+</div>
+{% endif %}
+
+<section class="panel">
+  <header class="panel-header">
+    <div>
+      <h2 class="panel-title">Alunos elegíveis</h2>
+      <p class="panel-subtitle">Somente matrícula com vínculo efetivo com a turma na data da aula</p>
+    </div>
+    <span class="chip chip-neutral">{{ rows|length }}</span>
+  </header>
+
+  {% if errors %}
+  <div class="panel-body">{{ form_summary(errors) }}</div>
+  {% endif %}
+
+  {% if rows %}
+  {% if session.status != 'cancelled' %}
+  <form method="post" action="/frequencia/aulas/{{ session.id }}" class="form panel-body" data-attendance-form>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+    <div class="page-actions">
+      <button class="btn btn-sm btn-secondary" type="button" data-attendance-all="present">Marcar todos presentes</button>
+      <button class="btn btn-sm btn-secondary" type="button" data-attendance-all="">Limpar seleções</button>
+    </div>
+
+    <div class="panel-body-flush">
+      <table class="table attendance-table">
+        <thead>
+          <tr><th>Aluno</th><th>Frequência</th><th>Observação</th></tr>
+        </thead>
+        <tbody>
+          {% for row in rows %}
+          <tr>
+            <td>
+              <input type="hidden" name="student_ids" value="{{ row.student.id }}">
+              <a class="link-strong" href="/alunos/{{ row.student.id }}">{{ row.student.name }}</a>
+              {% if not row.eligible %}<span class="cell-sub"><span class="chip chip-warning">Vínculo histórico</span></span>{% endif %}
+              {% if row.record %}<span class="cell-sub">Registro existente</span>{% endif %}
+            </td>
+            <td>
+              <select name="statuses" aria-label="Frequência de {{ row.student.name }}">
+                <option value="">Não registrado</option>
+                {% for status_value in attendance_statuses %}
+                <option value="{{ status_value }}" {{ 'selected' if row.record and row.record.status == status_value }}>{{ attendance_labels[status_value] }}</option>
+                {% endfor %}
+              </select>
+            </td>
+            <td>
+              <input name="notes" type="text" maxlength="2000" value="{{ row.record.notes or '' if row.record else '' }}" aria-label="Observação de {{ row.student.name }}">
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="form-section">
+      <h3 class="form-section-title">Correção</h3>
+      {{ textarea('justification', 'Justificativa da correção', '', errors.get('justification'), rows=2, maxlength=2000, hint='Obrigatória quando já existe registro para o aluno e a frequência ou observação será alterada.') }}
+    </div>
+
+    <div class="form-actions">
+      <button class="btn btn-primary" type="submit">{{ icon('check-square') }} Salvar frequência</button>
+    </div>
+  </form>
+  {% else %}
+  <div class="panel-body-flush">
+    <table class="table table-stack">
+      <thead><tr><th>Aluno</th><th>Situação</th><th>Observação</th></tr></thead>
+      <tbody>
+        {% for row in rows %}
+        <tr>
+          <td data-label="Aluno">{{ row.student.name }}</td>
+          <td data-label="Situação">
+            {% if row.record %}{{ attendance_status_chip(row.record.status) }}{% else %}<span class="muted">Não registrado</span>{% endif %}
+          </td>
+          <td data-label="Observação">{{ row.record.notes if row.record and row.record.notes else '—' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+  {% else %}
+  <div class="panel-body"><p class="muted">Nenhum aluno elegível nesta data.</p></div>
+  {% endif %}
+</section>
+{% endblock %}

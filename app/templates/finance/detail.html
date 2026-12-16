@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import icon %}
+{% from "partials/forms.html" import field, textarea %}
+{% from "partials/ui.html" import form_summary %}
+
+{% block title %}Cobrança {{ invoice.competence|competence }}{% endblock %}
+{% block page_title %}Cobrança {{ invoice.competence|competence }}{% endblock %}
+{% block page_subtitle %}{{ invoice.student.name }} · {{ invoice.enrollment.course.name }}{% endblock %}
+
+{% block content %}
+<div class="page-actions">
+  <a class="btn btn-secondary" href="/financeiro">{{ icon('arrow-left') }} Voltar</a>
+  <a class="btn btn-secondary" href="/alunos/{{ invoice.student_id }}">Ver aluno</a>
+  <a class="btn btn-secondary" href="/matriculas/{{ invoice.enrollment_id }}">Ver matrícula</a>
+  <span class="chip chip-{{ view.status_tone }}">{{ view.status_label }}</span>
+</div>
+
+<section class="finance-grid finance-grid-4">
+  <article class="finance-card">
+    <span class="finance-label">Valor original</span>
+    <strong class="finance-value">{{ invoice.original_value_cents|cents }}</strong>
+    <span class="finance-hint">Valor contratado na matrícula</span>
+  </article>
+  <article class="finance-card finance-warning">
+    <span class="finance-label">Desconto aplicado</span>
+    <strong class="finance-value">{{ invoice.discount_cents|cents }}</strong>
+    <span class="finance-hint">
+      {% if invoice.discount_type == 'percent' %}
+      Percentual: {{ invoice.discount_percent_bp|percent }} (snapshot)
+      {% else %}Desconto fixo (snapshot){% endif %}
+    </span>
+  </article>
+  <article class="finance-card finance-success">
+    <span class="finance-label">Total da cobrança</span>
+    <strong class="finance-value">{{ invoice.total_cents|cents }}</strong>
+    <span class="finance-hint">Valor original − desconto</span>
+  </article>
+  <article class="finance-card finance-{{ 'success' if view.balance_cents == 0 else 'danger' }}">
+    <span class="finance-label">Saldo devedor</span>
+    <strong class="finance-value">{{ view.balance_cents|cents }}</strong>
+    <span class="finance-hint">Recebido: {{ view.paid_cents|cents }}</span>
+  </article>
+</section>
+
+<div class="grid-2">
+  <section class="panel">
+    <header class="panel-header">
+      <div><h2 class="panel-title">Dados da cobrança</h2><p class="panel-subtitle">Snapshot financeiro e vínculos</p></div>
+    </header>
+    <div class="panel-body">
+      <div class="detail-grid">
+        <div class="detail-item"><span class="detail-label">Aluno</span><span class="detail-value"><a href="/alunos/{{ invoice.student_id }}">{{ invoice.student.name }}</a></span></div>
+        <div class="detail-item"><span class="detail-label">Competência</span><span class="detail-value">{{ invoice.competence|competence }}</span></div>
+        <div class="detail-item"><span class="detail-label">Vencimento</span><span class="detail-value">{{ invoice.due_date|date_br }}</span></div>
+        <div class="detail-item"><span class="detail-label">Gerada em</span><span class="detail-value">{{ invoice.generated_at|datetime_br }}</span></div>
+        <div class="detail-item"><span class="detail-label">Curso / turma</span><span class="detail-value">{{ invoice.enrollment.course.name }} · {{ invoice.enrollment.class_group.name }}</span></div>
+        <div class="detail-item"><span class="detail-label">Descrição</span><span class="detail-value">{{ invoice.description }}</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <header class="panel-header">
+      <div><h2 class="panel-title">Recebimento</h2><p class="panel-subtitle">Registre um pagamento total ou parcial</p></div>
+      <span class="chip chip-{{ view.status_tone }}">{{ view.status_label }}</span>
+    </header>
+    <div class="panel-body">
+      {% if view.balance_cents > 0 %}
+      <form method="post" action="/financeiro/cobrancas/{{ invoice.id }}/pagamentos" class="form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        {{ form_summary(errors) }}
+        <div class="form-grid">
+          {{ field('amount_cents', 'Valor recebido (R$)', payment_form.get('amount_cents', ''), errors.get('amount_cents'), inputmode='decimal', required=True, hint='Saldo atual: ' ~ (view.balance_cents|cents), extra='data-mask="money"') }}
+          {{ field('payment_date', 'Data do pagamento', payment_form.get('payment_date', ''), errors.get('payment_date'), type='date', required=True) }}
+          <div class="field{% if errors.get('method') %} has-error{% endif %}">
+            <label for="method">Meio de pagamento <span class="req">*</span></label>
+            <select id="method" name="method" required>
+              {% for value, label in methods.items() %}
+              <option value="{{ value }}" {{ 'selected' if payment_form.get('method') == value }}>{{ label }}</option>
+              {% endfor %}
+            </select>
+            {% if errors.get('method') %}<span class="field-error">{{ errors.get('method') }}</span>{% endif %}
+          </div>
+        </div>
+        {{ textarea('notes', 'Observações do pagamento', payment_form.get('notes', ''), errors.get('notes'), rows=2, maxlength=2000) }}
+        <div class="form-actions">
+          <button class="btn btn-primary" type="submit">{{ icon('wallet') }} Registrar pagamento</button>
+        </div>
+      </form>
+      {% else %}
+      <div class="callout">
+        <strong>Cobrança quitada</strong>
+        <p>O saldo é calculado exclusivamente pelos pagamentos e estornos registrados.</p>
+      </div>
+      {% endif %}
+    </div>
+  </section>
+</div>
+
+<section class="panel">
+  <header class="panel-header">
+    <div><h2 class="panel-title">Pagamentos e estornos</h2><p class="panel-subtitle">{{ payments|length }} lançamento(s)</p></div>
+    <a class="btn btn-sm btn-secondary" href="/financeiro/recibos">Ver recibos</a>
+  </header>
+  {% if payments %}
+  <div class="panel-body-flush">
+    <table class="table table-stack">
+      <thead>
+        <tr><th>Data</th><th>Meio</th><th class="text-right">Valor</th><th class="text-right">Líquido</th><th>Recibo</th><th>Estorno</th></tr>
+      </thead>
+      <tbody>
+        {% for row in payments %}
+        <tr>
+          <td data-label="Data" class="nowrap">
+            {{ row.payment.payment_date|date_br }}
+            <span class="cell-sub">Lançamento #{{ row.payment.id }}</span>
+          </td>
+          <td data-label="Meio">{{ row.payment.method|payment_method }}</td>
+          <td data-label="Valor" class="text-right nowrap">{{ row.payment.amount_cents|cents }}</td>
+          <td data-label="Líquido" class="text-right nowrap">{{ row.net_cents|cents }}</td>
+          <td data-label="Recibo">
+            {% if row.receipt %}
+            <a class="btn btn-sm btn-secondary" href="/financeiro/recibos/{{ row.receipt.id }}" target="_blank" rel="noopener">Recibo {{ row.receipt.number }}</a>
+            {% if row.receipt.is_cancelled %}<span class="chip chip-danger">Cancelado</span>{% endif %}
+            {% else %}—{% endif %}
+          </td>
+          <td data-label="Estorno">
+            {% if row.reversed %}
+            <span class="chip chip-danger">Estornado</span>
+            {% if row.payment.reversals %}
+            <span class="cell-sub">
+              {{ row.payment.reversals[0].reversal_date|date_br }} · {{ row.payment.reversals[0].reason }}
+            </span>
+            {% endif %}
+            {% else %}
+            <details class="inline-details">
+              <summary>Estornar</summary>
+              <form method="post" action="/financeiro/pagamentos/{{ row.payment.id }}/estornar"
+                    data-confirm="Estornar este pagamento? O recibo será cancelado e o saldo recalculado.">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <input name="reason" type="text" required maxlength="2000" placeholder="Motivo do estorno" aria-label="Motivo do estorno">
+                <button class="btn btn-sm btn-danger" type="submit">Confirmar</button>
+              </form>
+            </details>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="panel-body"><p class="muted">Nenhum pagamento registrado.</p></div>
+  {% endif %}
+</section>
+
+{% if invoice.notes %}
+<section class="panel">
+  <header class="panel-header"><div><h2 class="panel-title">Observações</h2></div></header>
+  <div class="panel-body"><p class="pre-wrap">{{ invoice.notes }}</p></div>
+</section>
+{% endif %}
+{% endblock %}

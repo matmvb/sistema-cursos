@@ -1,0 +1,4 @@
+# Dependências do build Windows.
+# Python 3.12.x x64 é a referência de build.
+-r requirements.txt
+pyinstaller==6.11.1

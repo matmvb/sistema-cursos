@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import icon %}
+{% from "partials/ui.html" import pagination, empty_state %}
+
+{% block title %}Recibos{% endblock %}
+{% block page_title %}Recibos{% endblock %}
+{% block page_subtitle %}Documentos emitidos, cancelamentos e dados da instituição{% endblock %}
+
+{% block content %}
+<div class="page-actions">
+  <a class="btn btn-secondary" href="/financeiro">{{ icon('arrow-left') }} Financeiro</a>
+  <a class="btn btn-primary" href="/financeiro/recibos/configuracao">{{ icon('settings') }} Dados da instituição</a>
+</div>
+
+<section class="panel">
+  <header class="panel-header panel-header-toolbar">
+    <form method="get" action="/financeiro/recibos" class="toolbar">
+      <div class="toolbar-search">
+        {{ icon('search') }}
+        <input type="search" name="q" value="{{ q }}" placeholder="Buscar por aluno, responsável ou número" aria-label="Buscar recibos">
+      </div>
+      <div class="toolbar-filters">
+        <select name="status" aria-label="Filtrar por situação" data-auto-submit>
+          <option value="all" {{ 'selected' if status == 'all' }}>Todos</option>
+          <option value="valid" {{ 'selected' if status == 'valid' }}>Válidos</option>
+          <option value="cancelled" {{ 'selected' if status == 'cancelled' }}>Cancelados</option>
+        </select>
+        <button class="btn btn-secondary" type="submit">Filtrar</button>
+      </div>
+    </form>
+  </header>
+
+  {% if page_obj.items %}
+  <div class="panel-body-flush">
+    <table class="table table-stack">
+      <thead>
+        <tr><th>Número</th><th>Aluno</th><th>Competência</th><th>Pagamento</th><th class="text-right">Valor</th><th>Situação</th><th class="text-right">Ações</th></tr>
+      </thead>
+      <tbody>
+        {% for receipt in page_obj.items %}
+        <tr>
+          <td data-label="Número" class="nowrap"><strong>{{ '%06d'|format(receipt.number) }}</strong></td>
+          <td data-label="Aluno">
+            {{ receipt.student_name }}
+            <span class="cell-sub">{{ receipt.guardian_name or 'Responsável não informado' }}</span>
+          </td>
+          <td data-label="Competência">{{ receipt.invoice_competence|competence }}</td>
+          <td data-label="Pagamento">{{ receipt.payment_date|date_br }} · {{ receipt.payment_method|payment_method }}</td>
+          <td data-label="Valor" class="text-right nowrap">{{ receipt.amount_cents|cents }}</td>
+          <td data-label="Situação">
+            {% if receipt.is_cancelled %}<span class="chip chip-danger">Cancelado</span>
+            {% else %}<span class="chip chip-success">Válido</span>{% endif %}
+          </td>
+          <td data-label="Ações" class="text-right">
+            <div class="table-action-stack">
+              <a class="btn btn-sm btn-secondary" href="/financeiro/recibos/{{ receipt.id }}" target="_blank" rel="noopener">Abrir PDF</a>
+              <a class="btn btn-sm btn-ghost" href="/financeiro/recibos/{{ receipt.id }}?download=1">Baixar</a>
+              {% if not receipt.is_cancelled %}
+              <details class="inline-details">
+                <summary>Cancelar</summary>
+                <form method="post" action="/financeiro/recibos/{{ receipt.id }}/cancelar"
+                      data-confirm="Cancelar este recibo? O número não será reutilizado.">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                  <input name="reason" type="text" required maxlength="2000" placeholder="Motivo" aria-label="Motivo do cancelamento">
+                  <button class="btn btn-sm btn-danger" type="submit">Confirmar</button>
+                </form>
+              </details>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="panel-body">
+    {{ empty_state('Nenhum recibo encontrado', 'Os recibos são emitidos automaticamente ao registrar pagamentos.', '/financeiro', 'Ir ao financeiro') }}
+  </div>
+  {% endif %}
+
+  {{ pagination(page_obj, request) }}
+</section>
+{% endblock %}

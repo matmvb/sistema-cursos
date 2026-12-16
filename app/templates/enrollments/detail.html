@@ -1,0 +1,195 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import icon %}
+{% from "partials/forms.html" import textarea %}
+{% from "partials/ui.html" import detail_item, enrollment_status_chip, occupancy_badge, seat_meter %}
+
+{% block title %}Matrícula de {{ enrollment.student.name }}{% endblock %}
+{% block page_title %}Matrícula de {{ enrollment.student.name }}{% endblock %}
+{% block page_subtitle %}{{ enrollment.course.name }} · {{ enrollment.class_group.name }}{% endblock %}
+
+{% block content %}
+<div class="page-actions">
+  <a class="btn btn-secondary" href="/matriculas">{{ icon('arrow-left') }} Voltar</a>
+  {% if not is_terminal %}
+  <a class="btn btn-primary" href="/matriculas/{{ enrollment.id }}/editar">{{ icon('edit') }} Editar valores</a>
+  {% endif %}
+  {% if enrollment.status == 'active' %}
+  <a class="btn btn-secondary" href="/matriculas/{{ enrollment.id }}/transferir">{{ icon('refresh') }} Transferir turma</a>
+  {% endif %}
+</div>
+
+<section class="finance-grid">
+  <article class="finance-card finance-success">
+    <span class="finance-label">Valor contratado</span>
+    <strong class="finance-value">{{ enrollment.contracted_value_cents|cents }}</strong>
+    <span class="finance-hint">Valor original da contratação</span>
+  </article>
+  <article class="finance-card finance-warning">
+    <span class="finance-label">Desconto</span>
+    <strong class="finance-value">{{ enrollment.discount_cents|cents }}</strong>
+    <span class="finance-hint">
+      {% if enrollment.discount_type == 'percent' %}
+      Percentual: {{ enrollment.discount_percent_bp|percent }}
+      {% else %}
+      Desconto fixo
+      {% endif %}
+    </span>
+  </article>
+  <article class="finance-card finance-success">
+    <span class="finance-label">Valor final</span>
+    <strong class="finance-value">{{ enrollment.final_value_cents|cents }}</strong>
+    <span class="finance-hint">Valor contratado − desconto</span>
+  </article>
+</section>
+
+<div class="grid-2">
+  <section class="panel">
+    <header class="panel-header">
+      <div>
+        <h2 class="panel-title">Dados da matrícula</h2>
+        <p class="panel-subtitle">Vínculos e datas</p>
+      </div>
+      {{ enrollment_status_chip(enrollment.status) }}
+    </header>
+    <div class="panel-body">
+      <div class="detail-grid">
+        <div class="detail-item">
+          <span class="detail-label">Aluno</span>
+          <span class="detail-value"><a href="/alunos/{{ enrollment.student.id }}">{{ enrollment.student.name }}</a></span>
+        </div>
+        <div class="detail-item">
+          <span class="detail-label">Curso</span>
+          <span class="detail-value"><a href="/cursos/{{ enrollment.course.id }}">{{ enrollment.course.name }}</a></span>
+        </div>
+        <div class="detail-item">
+          <span class="detail-label">Turma</span>
+          <span class="detail-value"><a href="/turmas/{{ enrollment.class_group.id }}">{{ enrollment.class_group.name }}</a></span>
+        </div>
+        {{ detail_item('Data da matrícula', enrollment.enrollment_date|date_br) }}
+        {{ detail_item('Data de início', enrollment.start_date|date_br) }}
+        {{ detail_item('Dia de vencimento', enrollment.due_day ~ ' de cada mês') }}
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <header class="panel-header">
+      <div>
+        <h2 class="panel-title">Ocupação da turma</h2>
+        <p class="panel-subtitle">Vagas efetivamente ocupadas</p>
+      </div>
+      {{ occupancy_badge(occupancy) }}
+    </header>
+    <div class="panel-body">
+      {{ seat_meter(occupancy) }}
+      <div class="detail-grid" style="margin-top: 14px">
+        {{ detail_item('Capacidade', occupancy.capacity ~ ' vagas') }}
+        {{ detail_item('Ocupadas por matrícula ativa', occupancy.active) }}
+        {{ detail_item('Disponíveis', occupancy.available ~ ' vaga(s)') }}
+        {{ detail_item('Suspensas (não ocupam)', occupancy.suspended) }}
+      </div>
+      {% if occupancy.overbooked %}
+      <div class="callout callout-warning">
+        <strong>Capacidade excedida em {{ occupancy.overbooked }} vaga(s)</strong>
+        <p>Exceção registrada no histórico da matrícula e na auditoria.</p>
+      </div>
+      {% endif %}
+      <p class="muted small">Somente matrículas ativas ocupam vaga. Suspensas, canceladas e concluídas liberam a vaga.</p>
+    </div>
+  </section>
+</div>
+
+{% if transitions %}
+<section class="panel">
+  <header class="panel-header">
+    <div>
+      <h2 class="panel-title">Alterar situação</h2>
+      <p class="panel-subtitle">A mudança é registrada no histórico com data e justificativa</p>
+    </div>
+  </header>
+  <div class="panel-body">
+    <form method="post" action="/matriculas/{{ enrollment.id }}/situacao" class="form" data-status-form>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div class="form-grid">
+        <div class="field">
+          <label for="status">Nova situação <span class="req">*</span></label>
+          <select id="status" name="status" required>
+            <option value="">Selecione</option>
+            {% for transition in transitions %}
+            <option value="{{ transition.value }}">{{ transition.label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="field">
+          <label for="justification">Justificativa</label>
+          <input id="justification" name="justification" type="text" maxlength="2000" data-status-justification>
+          <span class="field-hint" data-status-hint>Obrigatória para suspender ou cancelar.</span>
+        </div>
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-primary" type="submit">{{ icon('check-square') }} Confirmar mudança</button>
+      </div>
+    </form>
+  </div>
+</section>
+{% else %}
+<section class="panel">
+  <div class="panel-body">
+    <p class="muted">Esta matrícula está em uma situação terminal e não aceita novas mudanças.</p>
+  </div>
+</section>
+{% endif %}
+
+<section class="panel">
+  <header class="panel-header">
+    <div>
+      <h2 class="panel-title">Histórico da matrícula</h2>
+      <p class="panel-subtitle">{{ history|length }} registro(s) · somente inclusão</p>
+    </div>
+  </header>
+  {% if history %}
+  <div class="panel-body-flush">
+    <table class="table table-stack">
+      <thead>
+        <tr><th>Data/hora</th><th>Origem</th><th>Situação</th><th>Alterações</th><th>Justificativa / responsável</th></tr>
+      </thead>
+      <tbody>
+        {% for entry in history %}
+        <tr>
+          <td data-label="Data/hora" class="nowrap">{{ entry.changed_at|datetime_br }}</td>
+          <td data-label="Origem"><span class="chip chip-neutral">{{ entry.source_label }}</span></td>
+          <td data-label="Situação">
+            {% if entry.from_status_label or entry.to_status_label %}
+            {{ entry.from_status_label or '—' }} → {{ entry.to_status_label or '—' }}
+            {% else %}—{% endif %}
+          </td>
+          <td data-label="Alterações">
+            {% if entry.changes %}
+            <ul class="history-changes">
+              {% for change in entry.changes %}
+              <li><span>{{ change.label }}</span><span>{{ change.before }} → {{ change.after }}</span></li>
+              {% endfor %}
+            </ul>
+            {% else %}<span class="muted">—</span>{% endif %}
+          </td>
+          <td data-label="Justificativa / responsável">
+            {% if entry.justification %}<span class="pre-wrap">{{ entry.justification }}</span>{% else %}<span class="muted">—</span>{% endif %}
+            <span class="cell-sub">{{ entry.actor }}{% if entry.ip_address %} · {{ entry.ip_address }}{% endif %}</span>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="panel-body"><p class="muted">Nenhum registro de histórico.</p></div>
+  {% endif %}
+</section>
+
+{% if enrollment.notes %}
+<section class="panel">
+  <header class="panel-header"><div><h2 class="panel-title">Observações</h2></div></header>
+  <div class="panel-body"><p class="pre-wrap">{{ enrollment.notes }}</p></div>
+</section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import icon %}
+{% from "partials/ui.html" import pagination, empty_state, status_chip %}
+
+{% block title %}Professores{% endblock %}
+{% block page_title %}Professores{% endblock %}
+{% block page_subtitle %}Cadastro dos professores responsáveis pelas turmas{% endblock %}
+
+{% block content %}
+<section class="panel">
+  <header class="panel-header panel-header-toolbar">
+    <form method="get" action="/professores" class="toolbar">
+      <div class="toolbar-search">
+        {{ icon('search') }}
+        <input type="search" name="q" value="{{ q }}" placeholder="Buscar por nome, telefone ou e-mail" aria-label="Buscar professores">
+      </div>
+      <div class="toolbar-filters">
+        <select name="status" aria-label="Filtrar por situação" data-auto-submit>
+          <option value="all" {{ 'selected' if status == 'all' }}>Todas as situações</option>
+          <option value="active" {{ 'selected' if status == 'active' }}>Ativos</option>
+          <option value="inactive" {{ 'selected' if status == 'inactive' }}>Inativos</option>
+        </select>
+        <button class="btn btn-secondary" type="submit">Filtrar</button>
+        <a class="btn btn-primary" href="/professores/novo">{{ icon('plus') }} Novo professor</a>
+      </div>
+    </form>
+  </header>
+
+  {% if page_obj.items %}
+  <div class="panel-body-flush">
+    <table class="table table-stack">
+      <thead>
+        <tr><th>Nome</th><th>Telefone</th><th>E-mail</th><th>Situação</th><th class="text-right">Ações</th></tr>
+      </thead>
+      <tbody>
+        {% for teacher in page_obj.items %}
+        <tr>
+          <td data-label="Nome"><a class="link-strong" href="/professores/{{ teacher.id }}">{{ teacher.name }}</a></td>
+          <td data-label="Telefone">{{ teacher.phone|phone }}</td>
+          <td data-label="E-mail">{{ teacher.email or '—' }}</td>
+          <td data-label="Situação">{{ status_chip(teacher.active) }}</td>
+          <td data-label="Ações" class="text-right">
+            <a class="btn btn-sm btn-secondary" href="/professores/{{ teacher.id }}">Detalhes</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="panel-body">
+    {{ empty_state('Nenhum professor encontrado', 'Ajuste a busca ou cadastre o primeiro professor.', '/professores/novo', 'Novo professor') }}
+  </div>
+  {% endif %}
+
+  {{ pagination(page_obj, request) }}
+</section>
+{% endblock %}

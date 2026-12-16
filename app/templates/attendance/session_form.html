@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import icon %}
+{% from "partials/forms.html" import field, textarea, select_field %}
+{% from "partials/ui.html" import form_summary %}
+
+{% block title %}{{ 'Editar aula' if is_edit else 'Nova aula' }}{% endblock %}
+{% block page_title %}{{ 'Editar aula' if is_edit else 'Nova aula' }}{% endblock %}
+{% block page_subtitle %}{{ 'Altere os dados da aula' if is_edit else 'Registre uma aula da turma' }}{% endblock %}
+
+{% block content %}
+<div class="page-actions">
+  {% if is_edit %}
+  <a class="btn btn-secondary" href="/frequencia/aulas/{{ session.id }}">{{ icon('arrow-left') }} Voltar</a>
+  {% else %}
+  <a class="btn btn-secondary" href="/frequencia">{{ icon('arrow-left') }} Frequência</a>
+  {% endif %}
+</div>
+
+<section class="panel">
+  <header class="panel-header">
+    <div><h2 class="panel-title">Dados da aula</h2><p class="panel-subtitle">Campos com <span class="req">*</span> são obrigatórios</p></div>
+  </header>
+  <form method="post"
+        action="{% if is_edit %}/frequencia/aulas/{{ session.id }}/editar{% else %}/frequencia/aulas/nova{% endif %}"
+        class="form panel-body">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    {{ form_summary(errors) }}
+
+    <div class="form-section">
+      <h3 class="form-section-title">Turma e data</h3>
+      <div class="form-grid">
+        {% call select_field('class_id', 'Turma', error=errors.get('class_id'), required=True) %}
+          <option value="">Selecione a turma</option>
+          {% for class_group in classes %}
+          <option value="{{ class_group.id }}" {{ 'selected' if form.get('class_id')|string == class_group.id|string }}>
+            {{ class_group.name }} — {{ class_group.course.name }}
+          </option>
+          {% endfor %}
+        {% endcall %}
+        {{ field('date', 'Data da aula', form.get('date', today), errors.get('date'), type='date', required=True) }}
+        {% if not is_edit %}
+        {% call select_field('status', 'Situação inicial', error=errors.get('status')) %}
+          <option value="scheduled" {{ 'selected' if form.get('status', 'scheduled') == 'scheduled' }}>Agendada</option>
+          <option value="held" {{ 'selected' if form.get('status') == 'held' }}>Realizada</option>
+        {% endcall %}
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="form-section">
+      <h3 class="form-section-title">Horário</h3>
+      <div class="form-grid">
+        {{ field('start_time', 'Início', form.get('start_time', ''), errors.get('start_time'), type='time', hint='Opcional. Se preencher, informe também o término.') }}
+        {{ field('end_time', 'Término', form.get('end_time', ''), errors.get('end_time'), type='time') }}
+      </div>
+      <p class="form-section-help">A aula pode não ter horário específico; nesse caso, deixe os dois campos vazios.</p>
+    </div>
+
+    <div class="form-section">
+      <h3 class="form-section-title">Conteúdo</h3>
+      {{ textarea('description', 'Conteúdo ou descrição da aula', form.get('description', ''), errors.get('description'), maxlength=2000) }}
+      {{ textarea('notes', 'Observações', form.get('notes', ''), errors.get('notes'), maxlength=2000) }}
+    </div>
+
+    <div class="form-actions">
+      <button class="btn btn-primary" type="submit">{{ icon('check-square') }} Salvar aula</button>
+      <a class="btn btn-secondary" href="{% if is_edit %}/frequencia/aulas/{{ session.id }}{% else %}/frequencia{% endif %}">Cancelar</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

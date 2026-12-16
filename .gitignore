@@ -1,0 +1,83 @@
+# Ambientes virtuais e caches Python
+.venv/
+.venv-*/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+
+# Segredos, configuração local e credenciais
+.env
+.env.*
+secret.key
+setup_token.txt
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+
+# Dados locais, bancos e backups
+data/
+logs/
+*.log
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+*.sqlite-*
+*.sqlite3-*
+backups/*
+!backups/.gitkeep
+
+# Artefatos de build, executáveis e distribuição
+build/*
+!build/windows/
+!build/windows/**
+build/SistemaCursos/
+build/windows/versions.local.txt
+dist/
+*.exe
+*.msi
+*.msix
+*.dll
+*.pyd
+*.so
+*.dylib
+*.zip
+*.tar.gz
+*.tgz
+
+# Snapshots e temporários
+snapshots/
+.snapshots/
+*.bak
+*.tmp
+*.swp
+*~
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Configurações locais de IDE/editor
+.idea/
+.vscode/
+*.iml
+*.ipr
+*.iws
+.vim/
+
+# Documentação e registros internos de desenvolvimento
+docs/internal/
+
+# Reforço de caches em diretórios exceção (ex.: build/windows/)
+**/__pycache__/
+**/*.py[cod]

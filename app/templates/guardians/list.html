@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import icon %}
+{% from "partials/ui.html" import pagination, empty_state, status_chip %}
+
+{% block title %}Responsáveis{% endblock %}
+{% block page_title %}Responsáveis{% endblock %}
+{% block page_subtitle %}Cadastro de responsáveis legais e financeiros{% endblock %}
+
+{% block content %}
+<section class="panel">
+  <header class="panel-header panel-header-toolbar">
+    <form method="get" action="/responsaveis" class="toolbar">
+      <div class="toolbar-search">
+        {{ icon('search') }}
+        <input type="search" name="q" value="{{ q }}" placeholder="Buscar por nome, CPF, telefone ou e-mail" aria-label="Buscar responsáveis">
+      </div>
+      <div class="toolbar-filters">
+        <select name="status" aria-label="Filtrar por situação" data-auto-submit>
+          <option value="all" {{ 'selected' if status == 'all' }}>Todas as situações</option>
+          <option value="active" {{ 'selected' if status == 'active' }}>Ativos</option>
+          <option value="inactive" {{ 'selected' if status == 'inactive' }}>Inativos</option>
+        </select>
+        <button class="btn btn-secondary" type="submit">Filtrar</button>
+        <a class="btn btn-primary" href="/responsaveis/novo">{{ icon('plus') }} Novo responsável</a>
+      </div>
+    </form>
+  </header>
+
+  {% if page_obj.items %}
+  <div class="panel-body-flush">
+    <table class="table table-stack">
+      <thead>
+        <tr>
+          <th>Nome</th>
+          <th>CPF</th>
+          <th>Telefone</th>
+          <th>E-mail</th>
+          <th>Situação</th>
+          <th class="text-right">Ações</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for guardian in page_obj.items %}
+        <tr>
+          <td data-label="Nome">
+            <a class="link-strong" href="/responsaveis/{{ guardian.id }}">{{ guardian.name }}</a>
+            {% if guardian.rg %}<span class="cell-sub">RG {{ guardian.rg }}</span>{% endif %}
+          </td>
+          <td data-label="CPF" class="nowrap">{{ guardian.cpf|cpf }}</td>
+          <td data-label="Telefone" class="nowrap">
+            {% if guardian.phone_primary %}{{ guardian.phone_primary|phone }}{% else %}—{% endif %}
+            {% if guardian.whatsapp %}<span class="cell-sub">WhatsApp {{ guardian.whatsapp|phone }}</span>{% endif %}
+          </td>
+          <td data-label="E-mail">{{ guardian.email or '—' }}</td>
+          <td data-label="Situação">{{ status_chip(guardian.active) }}</td>
+          <td data-label="Ações" class="text-right">
+            <a class="btn btn-sm btn-secondary" href="/responsaveis/{{ guardian.id }}">Detalhes</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="panel-body">
+    {{ empty_state('Nenhum responsável encontrado', 'Ajuste a busca ou cadastre o primeiro responsável.', '/responsaveis/novo', 'Novo responsável') }}
+  </div>
+  {% endif %}
+
+  {{ pagination(page_obj, request) }}
+</section>
+{% endblock %}

@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import icon %}
+{% from "partials/ui.html" import pagination, empty_state, enrollment_status_chip %}
+
+{% block title %}Matrículas{% endblock %}
+{% block page_title %}Matrículas{% endblock %}
+{% block page_subtitle %}Alunos, turmas, vagas e condições contratadas{% endblock %}
+
+{% block content %}
+<section class="panel">
+  <header class="panel-header panel-header-toolbar">
+    <form method="get" action="/matriculas" class="toolbar">
+      <div class="toolbar-search">
+        {{ icon('search') }}
+        <input type="search" name="q" value="{{ q }}" placeholder="Buscar por aluno, CPF, curso ou turma" aria-label="Buscar matrículas">
+      </div>
+      <div class="toolbar-filters">
+        <select name="course_id" aria-label="Filtrar por curso" data-auto-submit>
+          <option value="">Todos os cursos</option>
+          {% for course in courses %}
+          <option value="{{ course.id }}" {{ 'selected' if selected_course_id == course.id }}>{{ course.name }}</option>
+          {% endfor %}
+        </select>
+        <select name="class_id" aria-label="Filtrar por turma" data-auto-submit>
+          <option value="">Todas as turmas</option>
+          {% for class_group in classes %}
+          <option value="{{ class_group.id }}" {{ 'selected' if selected_class_id == class_group.id }}>{{ class_group.name }}</option>
+          {% endfor %}
+        </select>
+        <select name="status" aria-label="Filtrar por situação" data-auto-submit>
+          <option value="all" {{ 'selected' if status == 'all' }}>Todas as situações</option>
+          <option value="active" {{ 'selected' if status == 'active' }}>Ativas</option>
+          <option value="suspended" {{ 'selected' if status == 'suspended' }}>Suspensas</option>
+          <option value="cancelled" {{ 'selected' if status == 'cancelled' }}>Canceladas</option>
+          <option value="completed" {{ 'selected' if status == 'completed' }}>Concluídas</option>
+        </select>
+        <button class="btn btn-secondary" type="submit">Filtrar</button>
+        <a class="btn btn-primary" href="/matriculas/nova">{{ icon('plus') }} Nova matrícula</a>
+      </div>
+    </form>
+  </header>
+
+  {% if page_obj.items %}
+  <div class="panel-body-flush">
+    <table class="table table-stack">
+      <thead>
+        <tr>
+          <th>Aluno</th>
+          <th>Curso / Turma</th>
+          <th>Início</th>
+          <th class="text-right">Valor final</th>
+          <th>Situação</th>
+          <th class="text-right">Ações</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for enrollment in page_obj.items %}
+        <tr>
+          <td data-label="Aluno">
+            <a class="link-strong" href="/matriculas/{{ enrollment.id }}">{{ enrollment.student.name }}</a>
+            <span class="cell-sub">Matrícula em {{ enrollment.enrollment_date|date_br }}</span>
+          </td>
+          <td data-label="Curso / Turma">
+            <span>
+              {{ enrollment.course.name }}
+              <span class="cell-sub">{{ enrollment.class_group.name }}</span>
+            </span>
+          </td>
+          <td data-label="Início" class="nowrap">{{ enrollment.start_date|date_br }}</td>
+          <td data-label="Valor final" class="text-right nowrap">{{ enrollment.final_value_cents|cents }}</td>
+          <td data-label="Situação">{{ enrollment_status_chip(enrollment.status) }}</td>
+          <td data-label="Ações" class="text-right">
+            <a class="btn btn-sm btn-secondary" href="/matriculas/{{ enrollment.id }}">Detalhes</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="panel-body">
+    {{ empty_state('Nenhuma matrícula encontrada', 'Ajuste os filtros ou registre a primeira matrícula.', '/matriculas/nova', 'Nova matrícula') }}
+  </div>
+  {% endif %}
+
+  {{ pagination(page_obj, request) }}
+</section>
+{% endblock %}

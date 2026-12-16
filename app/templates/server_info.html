@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import icon %}
+
+{% block title %}Sistema{% endblock %}
+{% block page_title %}Sistema{% endblock %}
+{% block page_subtitle %}Informações técnicas deste computador{% endblock %}
+
+{% block content %}
+<section class="status-hero">
+  <span class="status-hero-icon">{{ icon('server') }}</span>
+  <div class="status-hero-body">
+    <div class="status-hero-title">
+      <span class="status-dot status-dot-lg" aria-hidden="true"></span>
+      <strong>Sistema operacional</strong>
+      <span class="chip chip-success">Online</span>
+    </div>
+    <p>Em execução há {{ info.uptime }} · iniciado em {{ info.started_at_display }} · versão {{ info.version }}</p>
+  </div>
+  <a class="btn btn-secondary" href="/healthz" target="_blank" rel="noopener">Verificar saúde</a>
+</section>
+
+<div class="grid-2">
+  <section class="panel">
+    <header class="panel-header">
+      <div>
+        <h2 class="panel-title">Endereço local</h2>
+        <p class="panel-subtitle">Este aplicativo é acessado somente neste computador</p>
+      </div>
+    </header>
+    <div class="panel-body">
+      <ul class="url-list">
+        {% for url in info.urls %}
+        <li>
+          <code class="url-value">{{ url }}</code>
+          <button class="btn btn-ghost btn-sm" type="button" data-copy="{{ url }}">{{ icon('copy') }} Copiar</button>
+        </li>
+        {% endfor %}
+      </ul>
+      <p class="muted small">Mantenha esta janela do servidor aberta enquanto estiver usando o sistema.</p>
+    </div>
+  </section>
+
+  <section class="panel">
+    <header class="panel-header">
+      <div>
+        <h2 class="panel-title">Identificação</h2>
+        <p class="panel-subtitle">Dados técnicos do ambiente</p>
+      </div>
+    </header>
+    <div class="panel-body">
+      <dl class="detail-list">
+        <div><dt>Nome do computador</dt><dd>{{ info.hostname }}</dd></div>
+        <div><dt>Porta</dt><dd>{{ info.port }}</dd></div>
+        <div><dt>Sistema operacional</dt><dd>{{ info.platform }} · {{ info.architecture }}</dd></div>
+        <div><dt>Python</dt><dd>{{ info.python_version }}</dd></div>
+        <div><dt>SQLite</dt><dd>{{ info.sqlite_version }}</dd></div>
+        <div><dt>Versão do sistema</dt><dd>{{ info.version }}</dd></div>
+      </dl>
+    </div>
+  </section>
+</div>
+
+<section class="panel">
+  <header class="panel-header">
+    <div>
+      <h2 class="panel-title">Armazenamento</h2>
+      <p class="panel-subtitle">O banco fica sempre no disco local deste computador</p>
+    </div>
+  </header>
+  <div class="panel-body">
+    <dl class="detail-list detail-list-wide">
+      <div><dt>Pasta de dados</dt><dd class="mono">{{ info.data_dir }}</dd></div>
+      <div><dt>Banco de dados</dt><dd class="mono">{{ info.database_path }}</dd></div>
+      <div><dt>Tamanho do banco</dt><dd>{{ info.database_size_human }}</dd></div>
+      <div><dt>Pasta de backups</dt><dd class="mono">{{ info.backup_dir }}</dd></div>
+    </dl>
+  </div>
+</section>
+
+
+{% endblock %}

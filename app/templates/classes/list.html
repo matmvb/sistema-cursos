@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import icon %}
+{% from "partials/ui.html" import pagination, empty_state, status_chip, occupancy_badge %}
+
+{% block title %}Turmas{% endblock %}
+{% block page_title %}Turmas{% endblock %}
+{% block page_subtitle %}Ofertas de curso, horários e capacidade{% endblock %}
+
+{% block content %}
+<section class="panel">
+  <header class="panel-header panel-header-toolbar">
+    <form method="get" action="/turmas" class="toolbar">
+      <div class="toolbar-search">
+        {{ icon('search') }}
+        <input type="search" name="q" value="{{ q }}" placeholder="Buscar por turma, curso ou professor" aria-label="Buscar turmas">
+      </div>
+      <div class="toolbar-filters">
+        <select name="course_id" aria-label="Filtrar por curso" data-auto-submit>
+          <option value="">Todos os cursos</option>
+          {% for course in courses %}
+          <option value="{{ course.id }}" {{ 'selected' if selected_course_id == course.id }}>{{ course.name }}</option>
+          {% endfor %}
+        </select>
+        <select name="status" aria-label="Filtrar por situação" data-auto-submit>
+          <option value="all" {{ 'selected' if status == 'all' }}>Todas as situações</option>
+          <option value="active" {{ 'selected' if status == 'active' }}>Ativas</option>
+          <option value="inactive" {{ 'selected' if status == 'inactive' }}>Inativas</option>
+        </select>
+        <button class="btn btn-secondary" type="submit">Filtrar</button>
+        <a class="btn btn-primary" href="/turmas/nova">{{ icon('plus') }} Nova turma</a>
+      </div>
+    </form>
+  </header>
+
+  {% if page_obj.items %}
+  <div class="panel-body-flush">
+    <table class="table table-stack">
+      <thead>
+        <tr>
+          <th>Turma</th><th>Curso</th><th>Professor</th><th>Dias</th>
+          <th>Horário</th><th>Ocupação</th><th>Situação</th><th class="text-right">Ações</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for class_group in page_obj.items %}
+        <tr>
+          <td data-label="Turma"><a class="link-strong" href="/turmas/{{ class_group.id }}">{{ class_group.name }}</a></td>
+          <td data-label="Curso">{{ class_group.course.name }}</td>
+          <td data-label="Professor">{{ class_group.teacher.name if class_group.teacher else '—' }}</td>
+          <td data-label="Dias">{{ class_group.weekdays|weekdays }}</td>
+          <td data-label="Horário" class="nowrap">{{ class_group.start_time.strftime('%H:%M') }}–{{ class_group.end_time.strftime('%H:%M') }}</td>
+          <td data-label="Ocupação">
+            {% set occ = occupancies.get(class_group.id) %}
+            {% if occ %}{{ occupancy_badge(occ) }}{% else %}—{% endif %}
+          </td>
+          <td data-label="Situação">{{ status_chip(class_group.active) }}</td>
+          <td data-label="Ações" class="text-right">
+            <a class="btn btn-sm btn-secondary" href="/turmas/{{ class_group.id }}">Detalhes</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="panel-body">
+    {{ empty_state('Nenhuma turma encontrada', 'Ajuste os filtros ou cadastre a primeira turma.', '/turmas/nova', 'Nova turma') }}
+  </div>
+  {% endif %}
+
+  {{ pagination(page_obj, request) }}
+</section>
+{% endblock %}

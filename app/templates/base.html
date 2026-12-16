@@ -1,0 +1,111 @@
+{% from "partials/macros.html" import icon %}
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token }}">
+  <meta name="color-scheme" content="light">
+  <title>{% block title %}Painel{% endblock %} · {{ app_name }}</title>
+  <link rel="icon" href="{{ url_for('static', path='img/favicon.svg') }}" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ url_for('static', path='css/app.css') }}">
+</head>
+<body class="{% block body_class %}{% endblock %}">
+  {% include "partials/icons.html" %}
+  <a class="skip-link" href="#conteudo">Ir para o conteúdo</a>
+  {% block layout %}
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Menu principal">
+      <div class="brand">
+        <span class="brand-mark">{{ icon('cap') }}</span>
+        <span class="brand-text">
+          <strong>Gestão de Cursos</strong>
+          <small>Administrativo &amp; Financeiro</small>
+        </span>
+      </div>
+
+      <nav class="nav">
+        <span class="nav-section">Visão geral</span>
+        <a class="nav-link {{ 'is-active' if current_path == '/' }}" href="/">
+          {{ icon('home') }} <span>Painel</span>
+        </a>
+
+        <span class="nav-section">Cadastros</span>
+        <a class="nav-link {{ 'is-active' if current_path.startswith('/alunos') }}" href="/alunos">
+          {{ icon('users') }} <span>Alunos</span>
+        </a>
+        <a class="nav-link {{ 'is-active' if current_path.startswith('/responsaveis') }}" href="/responsaveis">
+          {{ icon('user') }} <span>Responsáveis</span>
+        </a>
+        <a class="nav-link {{ 'is-active' if current_path.startswith('/professores') }}" href="/professores">
+          {{ icon('cap') }} <span>Professores</span>
+        </a>
+        <a class="nav-link {{ 'is-active' if current_path.startswith('/cursos') }}" href="/cursos">
+          {{ icon('book') }} <span>Cursos</span>
+        </a>
+        <a class="nav-link {{ 'is-active' if current_path.startswith('/turmas') }}" href="/turmas">
+          {{ icon('calendar') }} <span>Turmas</span>
+        </a>
+
+        <span class="nav-section">Operação</span>
+        <a class="nav-link {{ 'is-active' if current_path.startswith('/matriculas') }}" href="/matriculas">
+          {{ icon('clipboard') }} <span>Matrículas</span>
+        </a>
+        <a class="nav-link {{ 'is-active' if current_path.startswith('/financeiro') }}" href="/financeiro">
+          {{ icon('wallet') }} <span>Financeiro</span>
+        </a>
+        <a class="nav-link {{ 'is-active' if current_path.startswith('/frequencia') }}" href="/frequencia">
+          {{ icon('check-square') }} <span>Frequência</span>
+        </a>
+        <span class="nav-section">Sistema</span>
+        <a class="nav-link {{ 'is-active' if current_path.startswith('/relatorios') }}" href="/relatorios">
+          {{ icon('chart') }} <span>Relatórios</span>
+        </a>
+        <a class="nav-link {{ 'is-active' if current_path.startswith('/backup') }}" href="/backup">
+          {{ icon('database') }} <span>Backup</span>
+        </a>
+        <a class="nav-link {{ 'is-active' if current_path.startswith('/servidor') }}" href="/servidor">
+          {{ icon('server') }} <span>Sistema</span>
+        </a>
+        <span class="nav-link is-disabled" aria-disabled="true" title="Configurações avançadas em etapa futura">
+          {{ icon('settings') }} <span>Configurações</span><span class="nav-soon">Futuro</span>
+        </span>
+      </nav>
+
+      <div class="sidebar-footer">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span>Banco de dados local</span>
+        <small>v{{ version }}</small>
+      </div>
+    </aside>
+
+    <div class="sidebar-overlay" data-nav-close hidden></div>
+
+    <div class="main">
+      <header class="topbar">
+        <button class="icon-btn nav-toggle" type="button" data-nav-toggle aria-label="Abrir menu" aria-controls="sidebar" aria-expanded="false">
+          {{ icon('menu') }}
+        </button>
+
+        <div class="page-heading">
+          <h1 class="page-title">{% block page_title %}Painel{% endblock %}</h1>
+          <p class="page-subtitle">{% block page_subtitle %}Visão geral da instituição{% endblock %}</p>
+        </div>
+
+      </header>
+
+      <main class="content" id="conteudo">
+        {% include "partials/flash.html" %}
+        {% block content %}{% endblock %}
+      </main>
+
+      <footer class="app-footer">
+        <span>{{ app_name }} · v{{ version }}</span>
+        <span>Funcionamento offline · dados armazenados neste computador</span>
+      </footer>
+    </div>
+  </div>
+  {% endblock %}
+  <script src="{{ url_for('static', path='js/app.js') }}" defer></script>
+</body>
+</html>

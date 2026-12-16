@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import icon %}
+{% from "partials/ui.html" import attendance_status_chip %}
+
+{% block title %}Frequência · {{ student.name }}{% endblock %}
+{% block page_title %}Frequência · {{ student.name }}{% endblock %}
+{% block page_subtitle %}Histórico individual de presenças e faltas{% endblock %}
+
+{% block content %}
+<div class="page-actions">
+  <a class="btn btn-secondary" href="/alunos/{{ student.id }}">{{ icon('arrow-left') }} Voltar ao aluno</a>
+</div>
+
+<section class="finance-grid finance-grid-4">
+  <article class="finance-card finance-success">
+    <span class="finance-label">Presenças</span>
+    <strong class="finance-value">{{ summary.present }}</strong>
+    <span class="finance-hint">Aulas com presença</span>
+  </article>
+  <article class="finance-card finance-danger">
+    <span class="finance-label">Faltas</span>
+    <strong class="finance-value">{{ summary.absent }}</strong>
+    <span class="finance-hint">Sem justificativa</span>
+  </article>
+  <article class="finance-card finance-warning">
+    <span class="finance-label">Justificadas</span>
+    <strong class="finance-value">{{ summary.justified }}</strong>
+    <span class="finance-hint">Identificadas separadamente</span>
+  </article>
+  <article class="finance-card">
+    <span class="finance-label">Frequência</span>
+    <strong class="finance-value">{{ summary.percent_text }}</strong>
+    <span class="finance-hint">{{ summary.total }} registro(s) válido(s)</span>
+  </article>
+</section>
+
+<section class="panel">
+  <header class="panel-header panel-header-toolbar">
+    <form method="get" action="/frequencia/alunos/{{ student.id }}" class="toolbar">
+      <div class="toolbar-filters">
+        <select name="class_id" aria-label="Filtrar por turma" data-auto-submit>
+          <option value="">Todas as turmas</option>
+          {% for class_group in classes %}
+          <option value="{{ class_group.id }}" {{ 'selected' if selected_class_id == class_group.id }}>{{ class_group.name }}</option>
+          {% endfor %}
+        </select>
+        <label class="inline-label">De <input type="date" name="start" value="{{ start }}"></label>
+        <label class="inline-label">Até <input type="date" name="end" value="{{ end }}"></label>
+        <button class="btn btn-secondary" type="submit">Filtrar</button>
+        <a class="btn btn-ghost" href="/frequencia/alunos/{{ student.id }}">Limpar</a>
+      </div>
+    </form>
+  </header>
+
+  {% if records %}
+  <div class="panel-body-flush">
+    <table class="table table-stack">
+      <thead><tr><th>Data</th><th>Turma</th><th>Situação</th><th>Observação</th><th class="text-right">Ações</th></tr></thead>
+      <tbody>
+        {% for record in records %}
+        <tr>
+          <td data-label="Data" class="nowrap">{{ record.session.date|date_br }}</td>
+          <td data-label="Turma">{{ record.session.class_group.name }}<span class="cell-sub">{{ record.session.class_group.course.name }}</span></td>
+          <td data-label="Situação">{{ attendance_status_chip(record.status) }}</td>
+          <td data-label="Observação">{{ record.notes or '—' }}</td>
+          <td data-label="Ações" class="text-right">
+            <a class="btn btn-sm btn-secondary" href="/frequencia/aulas/{{ record.session_id }}">Ver aula</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="panel-body"><p class="muted">Nenhum registro de frequência no período.</p></div>
+  {% endif %}
+</section>
+{% endblock %}

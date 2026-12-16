@@ -1,0 +1,14 @@
+# Ferramentas de referência para o build Windows
+
+- Windows x64; referência validada: Windows 11 x64. Windows 10 não validado.
+- Python **3.12.x x64** (python.org, com "Add to PATH").
+- PyInstaller **6.11.1**, instalado a partir de `requirements-build.txt`.
+- NSIS **3.13** (compilador `makensis.exe`), obtido do projeto oficial NSIS.
+  Licença zlib/libpng compatível com uso comercial; compactação Zlib; sem LZMA
+  e sem plugins de terceiros.
+- Git opcional; o projeto não depende de internet em runtime.
+
+A versão 0.1.0 foi concluída e instalada com sucesso em ambiente Windows de
+destino. Registre as versões efetivamente usadas em
+`build/windows/versions.local.txt` (arquivo local ignorado pelo Git).
+Executáveis, instaladores e pacotes de entrega não são versionados.

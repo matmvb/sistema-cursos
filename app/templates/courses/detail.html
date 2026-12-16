@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import icon %}
+{% from "partials/ui.html" import status_chip, detail_item %}
+
+{% block title %}{{ course.name }}{% endblock %}
+{% block page_title %}{{ course.name }}{% endblock %}
+{% block page_subtitle %}Curso desde {{ course.created_at|date_br }}{% endblock %}
+
+{% block content %}
+<div class="page-actions">
+  <a class="btn btn-secondary" href="/cursos">{{ icon('arrow-left') }} Voltar</a>
+  <a class="btn btn-primary" href="/cursos/{{ course.id }}/editar">{{ icon('edit') }} Editar</a>
+  {% if course.active %}
+  <form method="post" action="/cursos/{{ course.id }}/inativar" class="inline-form"
+        data-confirm="Inativar este curso? Turmas vinculadas impedem a operação.">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <button class="btn btn-danger" type="submit">{{ icon('power') }} Inativar</button>
+  </form>
+  {% else %}
+  <form method="post" action="/cursos/{{ course.id }}/reativar" class="inline-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <button class="btn btn-secondary" type="submit">{{ icon('refresh') }} Reativar</button>
+  </form>
+  {% endif %}
+</div>
+
+<div class="grid-2">
+  <section class="panel">
+    <header class="panel-header">
+      <div>
+        <h2 class="panel-title">Dados do curso</h2>
+        <p class="panel-subtitle">Informações gerais</p>
+      </div>
+      {{ status_chip(course.active) }}
+    </header>
+    <div class="panel-body">
+      <div class="detail-grid">
+        {{ detail_item('Nome', course.name) }}
+        {{ detail_item('Carga horária', (course.workload_hours ~ ' horas') if course.workload_hours is not none else '—') }}
+        {{ detail_item('Duração', (course.duration_months ~ ' meses') if course.duration_months is not none else '—') }}
+        {{ detail_item('Valor de referência', course.default_price_cents|cents) }}
+        {{ detail_item('Cadastrado em', course.created_at|date_br) }}
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <header class="panel-header">
+      <div>
+        <h2 class="panel-title">Descrição</h2>
+        <p class="panel-subtitle">Conteúdo e observações do curso</p>
+      </div>
+    </header>
+    <div class="panel-body">
+      {% if course.description %}
+      <p class="pre-wrap">{{ course.description }}</p>
+      {% else %}
+      <p class="muted">Nenhuma descrição informada.</p>
+      {% endif %}
+    </div>
+  </section>
+</div>
+
+<section class="panel">
+  <header class="panel-header">
+    <div>
+      <h2 class="panel-title">Turmas deste curso</h2>
+      <p class="panel-subtitle">{{ course.classes|length }} turma(s)</p>
+    </div>
+  </header>
+  {% if course.classes %}
+  <div class="panel-body-flush">
+    <table class="table table-stack">
+      <thead>
+        <tr><th>Turma</th><th>Professor</th><th>Dias</th><th>Horário</th><th>Situação</th><th class="text-right">Ações</th></tr>
+      </thead>
+      <tbody>
+        {% for class_group in course.classes %}
+        <tr>
+          <td data-label="Turma"><a class="link-strong" href="/turmas/{{ class_group.id }}">{{ class_group.name }}</a></td>
+          <td data-label="Professor">{{ class_group.teacher.name if class_group.teacher else '—' }}</td>
+          <td data-label="Dias">{{ class_group.weekdays|weekdays }}</td>
+          <td data-label="Horário" class="nowrap">{{ class_group.start_time.strftime('%H:%M') }}–{{ class_group.end_time.strftime('%H:%M') }}</td>
+          <td data-label="Situação">{{ status_chip(class_group.active) }}</td>
+          <td data-label="Ações" class="text-right">
+            <a class="btn btn-sm btn-secondary" href="/turmas/{{ class_group.id }}">Ver turma</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="panel-body"><p class="muted">Nenhuma turma cadastrada para este curso.</p></div>
+  {% endif %}
+</section>
+{% endblock %}

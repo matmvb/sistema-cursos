@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import icon %}
+{% from "partials/forms.html" import field %}
+{% from "partials/ui.html" import form_summary %}
+
+{% block title %}Dados da instituição{% endblock %}
+{% block page_title %}Dados da instituição{% endblock %}
+{% block page_subtitle %}Informações usadas no cabeçalho dos recibos{% endblock %}
+
+{% block content %}
+<div class="page-actions">
+  <a class="btn btn-secondary" href="/financeiro/recibos">{{ icon('arrow-left') }} Voltar aos recibos</a>
+</div>
+
+<section class="panel">
+  <header class="panel-header">
+    <div>
+      <h2 class="panel-title">Identificação da instituição</h2>
+      <p class="panel-subtitle">Estes dados são gravados no snapshot de cada recibo emitido</p>
+    </div>
+  </header>
+  <form method="post" action="/financeiro/recibos/configuracao" class="form panel-body">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    {{ form_summary(errors) }}
+
+    <div class="form-section">
+      <h3 class="form-section-title">Instituição</h3>
+      <div class="form-grid">
+        {{ field('name', 'Nome da instituição', form.get('name', ''), errors.get('name'), required=True, maxlength=150) }}
+        {{ field('document', 'CNPJ / CPF', form.get('document', ''), errors.get('document'), maxlength=30) }}
+        {{ field('phone', 'Telefone', form.get('phone', ''), errors.get('phone'), maxlength=30) }}
+        {{ field('email', 'E-mail', form.get('email', ''), errors.get('email'), type='email', maxlength=150) }}
+      </div>
+      {{ field('address', 'Endereço completo', form.get('address', ''), errors.get('address'), maxlength=250) }}
+    </div>
+
+    <div class="callout">
+      <strong>Recibos já emitidos são imutáveis</strong>
+      <p>Alterar estes dados não modifica recibos antigos; cada documento guarda o snapshot do momento da emissão.</p>
+    </div>
+
+    <div class="form-actions">
+      <button class="btn btn-primary" type="submit">{{ icon('check-square') }} Salvar dados</button>
+      <a class="btn btn-secondary" href="/financeiro/recibos">Cancelar</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import icon %}
+{% from "partials/ui.html" import session_status_chip %}
+
+{% block title %}Frequência · {{ class_group.name }}{% endblock %}
+{% block page_title %}Frequência · {{ class_group.name }}{% endblock %}
+{% block page_subtitle %}{{ class_group.course.name }} · {{ class_group.weekdays|weekdays }} · {{ class_group.start_time.strftime('%H:%M') }}–{{ class_group.end_time.strftime('%H:%M') }}{% endblock %}
+
+{% block content %}
+<div class="page-actions">
+  <a class="btn btn-secondary" href="/frequencia">{{ icon('arrow-left') }} Frequência</a>
+  <a class="btn btn-primary" href="/frequencia/aulas/nova?class_id={{ class_group.id }}">{{ icon('plus') }} Nova aula</a>
+  <a class="btn btn-secondary" href="/frequencia/turmas/{{ class_group.id }}/relatorio">{{ icon('chart') }} Relatório da turma</a>
+  <a class="btn btn-secondary" href="/turmas/{{ class_group.id }}">Dados da turma</a>
+</div>
+
+<section class="finance-grid finance-grid-4">
+  <article class="finance-card finance-success">
+    <span class="finance-label">Presenças</span>
+    <strong class="finance-value">{{ summary.present }}</strong>
+    <span class="finance-hint">Registros em aulas realizadas</span>
+  </article>
+  <article class="finance-card finance-danger">
+    <span class="finance-label">Faltas</span>
+    <strong class="finance-value">{{ summary.absent }}</strong>
+    <span class="finance-hint">Faltas sem justificativa</span>
+  </article>
+  <article class="finance-card finance-warning">
+    <span class="finance-label">Faltas justificadas</span>
+    <strong class="finance-value">{{ summary.justified }}</strong>
+    <span class="finance-hint">Identificadas separadamente</span>
+  </article>
+  <article class="finance-card">
+    <span class="finance-label">Frequência da turma</span>
+    <strong class="finance-value">{{ summary.percent_text }}</strong>
+    <span class="finance-hint">{{ summary.total }} registro(s) válido(s)</span>
+  </article>
+</section>
+
+<section class="panel">
+  <header class="panel-header">
+    <div><h2 class="panel-title">Aulas</h2><p class="panel-subtitle">{{ sessions|length }} aula(s) registrada(s)</p></div>
+  </header>
+  {% if sessions %}
+  <div class="panel-body-flush">
+    <table class="table table-stack">
+      <thead><tr><th>Data</th><th>Horário</th><th>Conteúdo</th><th>Situação</th><th>Presenças</th><th>Faltas</th><th class="text-right">Ações</th></tr></thead>
+      <tbody>
+        {% for session in sessions %}
+        {% set stat = stats.get(session.id) %}
+        <tr>
+          <td data-label="Data" class="nowrap"><a class="link-strong" href="/frequencia/aulas/{{ session.id }}">{{ session.date|date_br }}</a></td>
+          <td data-label="Horário" class="nowrap">
+            {% if session.start_time %}{{ session.start_time.strftime('%H:%M') }}–{{ session.end_time.strftime('%H:%M') }}{% else %}—{% endif %}
+          </td>
+          <td data-label="Conteúdo">{{ session.description or '—' }}</td>
+          <td data-label="Situação">{{ session_status_chip(session.status) }}</td>
+          <td data-label="Presenças">{{ stat.present if stat else 0 }}</td>
+          <td data-label="Faltas">{{ stat.absent if stat else 0 }}{% if stat and stat.justified %} · {{ stat.justified }} just.{% endif %}</td>
+          <td data-label="Ações" class="text-right">
+            <a class="btn btn-sm btn-secondary" href="/frequencia/aulas/{{ session.id }}">Frequência</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="panel-body"><p class="muted">Nenhuma aula registrada para esta turma.</p></div>
+  {% endif %}
+</section>
+{% endblock %}

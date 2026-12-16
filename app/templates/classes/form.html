@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import icon %}
+{% from "partials/forms.html" import field, textarea, select_field %}
+{% from "partials/ui.html" import form_summary %}
+
+{% block title %}{{ 'Editar turma' if is_edit else 'Nova turma' }}{% endblock %}
+{% block page_title %}{{ 'Editar turma' if is_edit else 'Nova turma' }}{% endblock %}
+{% block page_subtitle %}{{ class_group.name if is_edit else 'Cadastro de turma, horário e capacidade' }}{% endblock %}
+
+{% block content %}
+<section class="panel">
+  <header class="panel-header">
+    <div>
+      <h2 class="panel-title">Dados da turma</h2>
+      <p class="panel-subtitle">Campos com <span class="req">*</span> são obrigatórios</p>
+    </div>
+  </header>
+
+  <form method="post"
+        action="{% if is_edit %}/turmas/{{ class_group.id }}/editar{% else %}/turmas/nova{% endif %}"
+        class="form panel-body">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    {{ form_summary(errors) }}
+
+    <div class="form-section">
+      <h3 class="form-section-title">Identificação</h3>
+      <div class="form-grid">
+        {{ field('name', 'Identificação da turma', form.get('name', ''), errors.get('name'), required=True, maxlength=100, placeholder='Ex.: Turma A — Manhã') }}
+
+        {% call select_field('course_id', 'Curso', error=errors.get('course_id'), required=True) %}
+          <option value="">Selecione o curso</option>
+          {% for course in courses %}
+          <option value="{{ course.id }}" {{ 'selected' if form.get('course_id')|string == course.id|string }}>{{ course.name }}</option>
+          {% endfor %}
+        {% endcall %}
+
+        {% call select_field('teacher_id', 'Professor', error=errors.get('teacher_id')) %}
+          <option value="">Sem professor definido</option>
+          {% for teacher in teachers %}
+          <option value="{{ teacher.id }}" {{ 'selected' if form.get('teacher_id')|string == teacher.id|string }}>{{ teacher.name }}</option>
+          {% endfor %}
+        {% endcall %}
+
+        {{ field('capacity', 'Capacidade máxima', form.get('capacity', ''), errors.get('capacity'), type='number', required=True, inputmode='numeric', hint='De 1 a 5.000 vagas.', extra='min="1" max="5000"') }}
+      </div>
+      {% if not courses %}
+      <div class="callout callout-warning">
+        <strong>Nenhum curso ativo cadastrado</strong>
+        <p>Cadastre um curso antes de criar turmas. <a href="/cursos/novo" target="_blank" rel="noopener">Abrir cadastro de curso</a>.</p>
+      </div>
+      {% endif %}
+    </div>
+
+    <div class="form-section">
+      <h3 class="form-section-title">Dias e horário</h3>
+      <div class="field{% if errors.get('weekdays') %} has-error{% endif %}">
+        <label>Dias da semana <span class="req" aria-hidden="true">*</span></label>
+        <div class="weekday-picker">
+          {% for number, label in weekday_options.items() %}
+          <label class="weekday-option">
+            <input type="checkbox" name="weekdays" value="{{ number }}" {{ 'checked' if number in selected_weekdays }}>
+            <span>{{ label }}</span>
+          </label>
+          {% endfor %}
+        </div>
+        {% if errors.get('weekdays') %}<span class="field-error">{{ errors.get('weekdays') }}</span>{% endif %}
+      </div>
+      <div class="form-grid">
+        {{ field('start_time', 'Horário de início', form.get('start_time', ''), errors.get('start_time'), type='time', required=True) }}
+        {{ field('end_time', 'Horário de término', form.get('end_time', ''), errors.get('end_time'), type='time', required=True) }}
+        {{ field('start_date', 'Data de início', form.get('start_date', ''), errors.get('start_date'), type='date') }}
+        {{ field('end_date', 'Data de encerramento', form.get('end_date', ''), errors.get('end_date'), type='date') }}
+      </div>
+    </div>
+
+    <div class="form-section">
+      <h3 class="form-section-title">Observações</h3>
+      {{ textarea('notes', 'Observações adicionais', form.get('notes', ''), errors.get('notes'), maxlength=2000) }}
+    </div>
+
+    <div class="form-actions">
+      <button class="btn btn-primary" type="submit">{{ icon('check-square') }} Salvar turma</button>
+      <a class="btn btn-secondary" href="{% if is_edit %}/turmas/{{ class_group.id }}{% else %}/turmas{% endif %}">Cancelar</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

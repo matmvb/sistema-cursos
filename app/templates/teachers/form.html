@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import icon %}
+{% from "partials/forms.html" import field, textarea %}
+{% from "partials/ui.html" import form_summary %}
+
+{% block title %}{{ 'Editar professor' if is_edit else 'Novo professor' }}{% endblock %}
+{% block page_title %}{{ 'Editar professor' if is_edit else 'Novo professor' }}{% endblock %}
+{% block page_subtitle %}{{ teacher.name if is_edit else 'Cadastro simples de professor' }}{% endblock %}
+
+{% block content %}
+<section class="panel">
+  <header class="panel-header">
+    <div>
+      <h2 class="panel-title">Dados do professor</h2>
+      <p class="panel-subtitle">Campos com <span class="req">*</span> são obrigatórios</p>
+    </div>
+  </header>
+
+  <form method="post"
+        action="{% if is_edit %}/professores/{{ teacher.id }}/editar{% else %}/professores/novo{% endif %}"
+        class="form panel-body">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    {{ form_summary(errors) }}
+
+    <div class="form-section">
+      <h3 class="form-section-title">Identificação</h3>
+      <div class="form-grid">
+        {{ field('name', 'Nome completo', form.get('name', ''), errors.get('name'), required=True, maxlength=150) }}
+        {{ field('phone', 'Telefone', form.get('phone', ''), errors.get('phone'), inputmode='tel', maxlength=16, extra='data-mask="phone"') }}
+        {{ field('email', 'E-mail', form.get('email', ''), errors.get('email'), type='email', maxlength=150) }}
+      </div>
+    </div>
+
+    <div class="form-section">
+      <h3 class="form-section-title">Observações</h3>
+      {{ textarea('notes', 'Observações adicionais', form.get('notes', ''), errors.get('notes'), maxlength=2000) }}
+    </div>
+
+    <div class="form-actions">
+      <button class="btn btn-primary" type="submit">{{ icon('check-square') }} Salvar professor</button>
+      <a class="btn btn-secondary" href="{% if is_edit %}/professores/{{ teacher.id }}{% else %}/professores{% endif %}">Cancelar</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

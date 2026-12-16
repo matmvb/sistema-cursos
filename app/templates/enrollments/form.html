@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import icon %}
+{% from "partials/forms.html" import field, textarea, select_field %}
+{% from "partials/ui.html" import form_summary %}
+
+{% block title %}Nova matrícula{% endblock %}
+{% block page_title %}Nova matrícula{% endblock %}
+{% block page_subtitle %}Vincule o aluno à turma e registre as condições contratadas{% endblock %}
+
+{% block content %}
+<section class="panel">
+  <header class="panel-header">
+    <div>
+      <h2 class="panel-title">Dados da matrícula</h2>
+      <p class="panel-subtitle">Campos com <span class="req">*</span> são obrigatórios</p>
+    </div>
+  </header>
+
+  <form method="post" action="/matriculas/nova" class="form panel-body" data-enrollment-preview>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    {{ form_summary(errors) }}
+
+    <div class="form-section">
+      <h3 class="form-section-title">Aluno, curso e turma</h3>
+      <div class="form-grid">
+        {% call select_field('student_id', 'Aluno', error=errors.get('student_id'), required=True) %}
+          <option value="">Selecione o aluno</option>
+          {% for student in students %}
+          <option value="{{ student.id }}" {{ 'selected' if form.get('student_id')|string == student.id|string }}>{{ student.name }}</option>
+          {% endfor %}
+        {% endcall %}
+
+        {% call select_field('course_id', 'Curso', error=errors.get('course_id'), required=True) %}
+          <option value="">Selecione o curso</option>
+          {% for course in courses %}
+          <option value="{{ course.id }}" data-price="{{ course.default_price_cents }}" {{ 'selected' if form.get('course_id')|string == course.id|string }}>{{ course.name }}</option>
+          {% endfor %}
+        {% endcall %}
+
+        {% call select_field('class_id', 'Turma', error=errors.get('class_id'), required=True, hint='A lista mostra a ocupação atual. Turmas lotadas exigem justificativa excepcional.') %}
+          <option value="">Selecione a turma</option>
+          {% for class_group in classes %}
+          {% set occ = occupancies.get(class_group.id) %}
+          <option value="{{ class_group.id }}" data-course="{{ class_group.course_id }}"
+                  {{ 'selected' if form.get('class_id')|string == class_group.id|string }}>
+            {{ class_group.name }} — {{ class_group.course.name }}
+            {% if occ %} · {{ occ.active }}/{{ occ.capacity }} vagas{% endif %}
+          </option>
+          {% endfor %}
+        {% endcall %}
+      </div>
+      <p class="form-section-help">A turma precisa pertencer ao curso selecionado e ambos precisam estar ativos.</p>
+    </div>
+
+    <div class="form-section">
+      <h3 class="form-section-title">Datas e vencimento</h3>
+      <div class="form-grid form-grid-3">
+        {{ field('enrollment_date', 'Data da matrícula', form.get('enrollment_date', ''), errors.get('enrollment_date'), type='date', required=True) }}
+        {{ field('start_date', 'Data de início', form.get('start_date', ''), errors.get('start_date'), type='date', required=True) }}
+        {{ field('due_day', 'Dia de vencimento mensal', form.get('due_day', ''), errors.get('due_day'), type='number', required=True, inputmode='numeric', hint='Dia de 1 a 31. Nas competências sem o dia, será usado o último dia do mês.', extra='min="1" max="31"') }}
+      </div>
+    </div>
+
+    <div class="form-section">
+      <h3 class="form-section-title">Condições financeiras</h3>
+      <div class="form-grid">
+        {{ field('contracted_value_cents', 'Valor contratado (R$)', form.get('contracted_value_cents', ''), errors.get('contracted_value_cents'), inputmode='decimal', required=True, extra='data-mask="money" data-contracted') }}
+        {% call select_field('discount_type', 'Tipo de desconto', error=errors.get('discount_type'), required=True) %}
+          <option value="fixed" {{ 'selected' if form.get('discount_type', 'fixed') == 'fixed' }}>Valor fixo (R$)</option>
+          <option value="percent" {{ 'selected' if form.get('discount_type') == 'percent' }}>Percentual (%)</option>
+        {% endcall %}
+        {{ field('discount_value', 'Desconto', form.get('discount_value', '0'), errors.get('discount_value'), inputmode='decimal', hint='Informe R$ para desconto fixo ou % para percentual.', extra='data-discount-value') }}
+      </div>
+
+      <div class="money-preview" aria-live="polite">
+        <div class="money-preview-item">
+          <span>Valor contratado</span>
+          <strong data-preview-contracted>R$ 0,00</strong>
+        </div>
+        <div class="money-preview-item">
+          <span>Desconto</span>
+          <strong data-preview-discount>R$ 0,00</strong>
+        </div>
+        <div class="money-preview-item money-preview-total">
+          <span>Valor final</span>
+          <strong data-preview-final>R$ 0,00</strong>
+        </div>
+      </div>
+      <p class="form-section-help">Prévia visual. O valor final é calculado e validado novamente pelo servidor ao salvar.</p>
+    </div>
+
+    <div class="form-section">
+      <h3 class="form-section-title">Exceção de capacidade</h3>
+      {{ textarea('override_justification', 'Justificativa para exceder a capacidade', form.get('override_justification', ''), errors.get('override_justification'), rows=2, maxlength=2000, hint='Preencha somente se a turma estiver lotada. A exceção fica registrada no histórico e na auditoria.') }}
+    </div>
+
+    <div class="form-section">
+      <h3 class="form-section-title">Observações</h3>
+      {{ textarea('notes', 'Observações adicionais', form.get('notes', ''), errors.get('notes'), maxlength=2000) }}
+    </div>
+
+    <div class="form-actions">
+      <button class="btn btn-primary" type="submit">{{ icon('check-square') }} Salvar matrícula</button>
+      <a class="btn btn-secondary" href="/matriculas">Cancelar</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

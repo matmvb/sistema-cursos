@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import icon %}
+{% from "partials/ui.html" import pagination, empty_state, status_chip %}
+
+{% block title %}Alunos{% endblock %}
+{% block page_title %}Alunos{% endblock %}
+{% block page_subtitle %}Cadastro e vínculos dos alunos{% endblock %}
+
+{% block content %}
+<section class="panel">
+  <header class="panel-header panel-header-toolbar">
+    <form method="get" action="/alunos" class="toolbar">
+      <div class="toolbar-search">
+        {{ icon('search') }}
+        <input type="search" name="q" value="{{ q }}" placeholder="Buscar por nome, CPF, telefone ou responsável" aria-label="Buscar alunos">
+      </div>
+      <div class="toolbar-filters">
+        <select name="status" aria-label="Filtrar por situação" data-auto-submit>
+          <option value="all" {{ 'selected' if status == 'all' }}>Todas as situações</option>
+          <option value="active" {{ 'selected' if status == 'active' }}>Ativos</option>
+          <option value="inactive" {{ 'selected' if status == 'inactive' }}>Inativos</option>
+        </select>
+        <button class="btn btn-secondary" type="submit">Filtrar</button>
+        <a class="btn btn-primary" href="/alunos/novo">{{ icon('plus') }} Novo aluno</a>
+      </div>
+    </form>
+  </header>
+
+  {% if page_obj.items %}
+  <div class="panel-body-flush">
+    <table class="table table-stack">
+      <thead>
+        <tr>
+          <th>Aluno</th>
+          <th>Nascimento</th>
+          <th>Responsável financeiro</th>
+          <th>Contato</th>
+          <th>Situação</th>
+          <th class="text-right">Ações</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for student in page_obj.items %}
+        <tr>
+          <td data-label="Aluno">
+            <a class="link-strong" href="/alunos/{{ student.id }}">{{ student.name }}</a>
+            {% if student.cpf %}<span class="cell-sub">CPF {{ student.cpf|cpf }}</span>{% endif %}
+          </td>
+          <td data-label="Nascimento">{{ student.birth_date|date_br }}</td>
+          <td data-label="Responsável financeiro">
+            {% if student.financial_guardian %}
+            <a href="/responsaveis/{{ student.financial_guardian.id }}">{{ student.financial_guardian.name }}</a>
+            {% else %}<span class="muted">Não definido</span>{% endif %}
+          </td>
+          <td data-label="Contato">
+            {% if student.phone %}{{ student.phone|phone }}{% endif %}
+            {% if student.email %}<span class="cell-sub">{{ student.email }}</span>{% endif %}
+            {% if not student.phone and not student.email %}<span class="muted">—</span>{% endif %}
+          </td>
+          <td data-label="Situação">{{ status_chip(student.active) }}</td>
+          <td data-label="Ações" class="text-right">
+            <a class="btn btn-sm btn-secondary" href="/alunos/{{ student.id }}">Detalhes</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="panel-body">
+    {{ empty_state('Nenhum aluno encontrado', 'Ajuste a busca ou cadastre o primeiro aluno.', '/alunos/novo', 'Novo aluno') }}
+  </div>
+  {% endif %}
+
+  {{ pagination(page_obj, request) }}
+</section>
+{% endblock %}

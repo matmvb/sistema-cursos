@@ -1,0 +1,10 @@
+{% if flash_messages %}
+<div class="flash-stack" role="status" aria-live="polite">
+  {% for item in flash_messages %}
+  <div class="alert alert-{{ item.category }}">
+    <span class="alert-text">{{ item.message }}</span>
+    <button class="alert-close" type="button" data-dismiss-alert aria-label="Fechar mensagem">&times;</button>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}

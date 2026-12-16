@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import icon %}
+{% from "partials/ui.html" import session_status_chip %}
+
+{% block title %}Frequência{% endblock %}
+{% block page_title %}Frequência{% endblock %}
+{% block page_subtitle %}Aulas, presenças e percentuais de frequência{% endblock %}
+
+{% block content %}
+<div class="page-actions">
+  <a class="btn btn-primary" href="/frequencia/aulas/nova">{{ icon('plus') }} Nova aula</a>
+  <a class="btn btn-secondary" href="/turmas">Turmas</a>
+</div>
+
+<section class="kpi-grid">
+  <article class="kpi-card tone-blue">
+    <span class="kpi-icon">{{ icon('calendar') }}</span>
+    <div class="kpi-body">
+      <span class="kpi-label">Aulas realizadas</span>
+      <strong class="kpi-value">{{ summary.held_sessions }}</strong>
+      <span class="kpi-hint">Aulas com situação realizada</span>
+    </div>
+  </article>
+  <article class="kpi-card tone-green">
+    <span class="kpi-icon">{{ icon('check-square') }}</span>
+    <div class="kpi-body">
+      <span class="kpi-label">Presenças</span>
+      <strong class="kpi-value">{{ summary.present }}</strong>
+      <span class="kpi-hint">Registros válidos em aulas realizadas</span>
+    </div>
+  </article>
+  <article class="kpi-card tone-amber">
+    <span class="kpi-icon">{{ icon('users') }}</span>
+    <div class="kpi-body">
+      <span class="kpi-label">Faltas</span>
+      <strong class="kpi-value">{{ summary.absent }}</strong>
+      <span class="kpi-hint">{{ summary.justified }} justificada(s) separadamente</span>
+    </div>
+  </article>
+  <article class="kpi-card tone-violet">
+    <span class="kpi-icon">{{ icon('chart') }}</span>
+    <div class="kpi-body">
+      <span class="kpi-label">Frequência geral</span>
+      <strong class="kpi-value">{{ summary.percent_text }}</strong>
+      <span class="kpi-hint">{{ summary.total_records }} registro(s) válido(s)</span>
+    </div>
+  </article>
+</section>
+
+<div class="grid-2">
+  <section class="panel">
+    <header class="panel-header">
+      <div><h2 class="panel-title">Aulas recentes</h2><p class="panel-subtitle">Últimas aulas realizadas</p></div>
+    </header>
+    {% if summary.recent %}
+    <div class="panel-body">
+      <ul class="simple-list">
+        {% for session in summary.recent %}
+        <li>
+          <a class="link-strong" href="/frequencia/aulas/{{ session.id }}">{{ session.class_group.name }} · {{ session.date|date_br }}</a>
+          <span class="cell-sub">{{ session.class_group.course.name }} {{ session_status_chip(session.status) }}</span>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% else %}
+    <div class="panel-body"><p class="muted">Nenhuma aula realizada ainda.</p></div>
+    {% endif %}
+  </section>
+
+  <section class="panel">
+    <header class="panel-header">
+      <div><h2 class="panel-title">Próximas aulas</h2><p class="panel-subtitle">Aulas agendadas a partir de hoje</p></div>
+    </header>
+    {% if summary.upcoming %}
+    <div class="panel-body">
+      <ul class="simple-list">
+        {% for session in summary.upcoming %}
+        <li>
+          <a class="link-strong" href="/frequencia/aulas/{{ session.id }}">{{ session.class_group.name }} · {{ session.date|date_br }}</a>
+          <span class="cell-sub">{{ session.class_group.course.name }} {{ session_status_chip(session.status) }}</span>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% else %}
+    <div class="panel-body"><p class="muted">Nenhuma aula agendada.</p></div>
+    {% endif %}
+  </section>
+</div>
+
+<section class="panel">
+  <header class="panel-header">
+    <div><h2 class="panel-title">Turmas</h2><p class="panel-subtitle">Acesse a frequência de cada turma</p></div>
+  </header>
+  {% if classes %}
+  <div class="panel-body-flush">
+    <table class="table table-stack">
+      <thead><tr><th>Turma</th><th>Curso</th><th>Dias</th><th>Horário</th><th class="text-right">Ações</th></tr></thead>
+      <tbody>
+        {% for class_group in classes %}
+        <tr>
+          <td data-label="Turma"><a class="link-strong" href="/frequencia/turmas/{{ class_group.id }}">{{ class_group.name }}</a></td>
+          <td data-label="Curso">{{ class_group.course.name }}</td>
+          <td data-label="Dias">{{ class_group.weekdays|weekdays }}</td>
+          <td data-label="Horário">{{ class_group.start_time.strftime('%H:%M') }}–{{ class_group.end_time.strftime('%H:%M') }}</td>
+          <td data-label="Ações" class="text-right">
+            <a class="btn btn-sm btn-secondary" href="/frequencia/turmas/{{ class_group.id }}">Abrir</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="panel-body"><p class="muted">Nenhuma turma ativa cadastrada.</p></div>
+  {% endif %}
+</section>
+{% endblock %}

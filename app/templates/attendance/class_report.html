@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import icon %}
+
+{% block title %}Relatório de frequência · {{ class_group.name }}{% endblock %}
+{% block page_title %}Frequência · {{ class_group.name }}{% endblock %}
+{% block page_subtitle %}{{ class_group.course.name }} · relatório por período{% endblock %}
+
+{% block content %}
+<div class="page-actions">
+  <a class="btn btn-secondary" href="/frequencia/turmas/{{ class_group.id }}">{{ icon('arrow-left') }} Voltar à turma</a>
+</div>
+
+<section class="panel">
+  <header class="panel-header panel-header-toolbar">
+    <form method="get" action="/frequencia/turmas/{{ class_group.id }}/relatorio" class="toolbar">
+      <div class="toolbar-filters">
+        <label class="inline-label">De <input type="date" name="start" value="{{ start }}"></label>
+        <label class="inline-label">Até <input type="date" name="end" value="{{ end }}"></label>
+        <button class="btn btn-secondary" type="submit">Filtrar</button>
+        <a class="btn btn-ghost" href="/frequencia/turmas/{{ class_group.id }}/relatorio">Limpar</a>
+      </div>
+    </form>
+  </header>
+  <div class="panel-body">
+    <div class="finance-grid finance-grid-4">
+      <article class="finance-card finance-success">
+        <span class="finance-label">Presenças</span>
+        <strong class="finance-value">{{ summary.present }}</strong>
+        <span class="finance-hint">Registros no período</span>
+      </article>
+      <article class="finance-card finance-danger">
+        <span class="finance-label">Faltas</span>
+        <strong class="finance-value">{{ summary.absent }}</strong>
+        <span class="finance-hint">Sem justificativa</span>
+      </article>
+      <article class="finance-card finance-warning">
+        <span class="finance-label">Justificadas</span>
+        <strong class="finance-value">{{ summary.justified }}</strong>
+        <span class="finance-hint">Contabilizadas separadamente</span>
+      </article>
+      <article class="finance-card">
+        <span class="finance-label">Frequência geral</span>
+        <strong class="finance-value">{{ summary.percent_text }}</strong>
+        <span class="finance-hint">{{ summary.total }} registro(s) válido(s)</span>
+      </article>
+    </div>
+  </div>
+
+  {% if rows %}
+  <div class="panel-body-flush">
+    <table class="table table-stack">
+      <thead><tr><th>Aluno</th><th>Presenças</th><th>Faltas</th><th>Justificadas</th><th>Total</th><th>Frequência</th></tr></thead>
+      <tbody>
+        {% for row in rows %}
+        <tr>
+          <td data-label="Aluno"><a class="link-strong" href="/frequencia/alunos/{{ row.student.id }}">{{ row.student.name }}</a></td>
+          <td data-label="Presenças">{{ row.present }}</td>
+          <td data-label="Faltas">{{ row.absent }}</td>
+          <td data-label="Justificadas">{{ row.justified }}</td>
+          <td data-label="Total">{{ row.total }}</td>
+          <td data-label="Frequência"><strong>{{ row.percent_text }}</strong></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="panel-body"><p class="muted">Nenhuma frequência registrada no período.</p></div>
+  {% endif %}
+</section>
+{% endblock %}

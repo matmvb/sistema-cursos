@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import icon %}
+{% from "partials/ui.html" import status_chip, detail_item, enrollment_status_chip %}
+
+{% block title %}{{ student.name }}{% endblock %}
+{% block page_title %}{{ student.name }}{% endblock %}
+{% block page_subtitle %}Aluno desde {{ student.created_at|date_br }}{% endblock %}
+
+{% block content %}
+<div class="page-actions">
+  <a class="btn btn-secondary" href="/alunos">{{ icon('arrow-left') }} Voltar</a>
+  <a class="btn btn-primary" href="/alunos/{{ student.id }}/editar">{{ icon('edit') }} Editar</a>
+  <a class="btn btn-secondary" href="/frequencia/alunos/{{ student.id }}">{{ icon('check-square') }} Frequência</a>
+  {% if student.active %}
+  <form method="post" action="/alunos/{{ student.id }}/inativar" class="inline-form"
+        data-confirm="Inativar este aluno? O histórico será preservado.">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <button class="btn btn-danger" type="submit">{{ icon('power') }} Inativar</button>
+  </form>
+  {% else %}
+  <form method="post" action="/alunos/{{ student.id }}/reativar" class="inline-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <button class="btn btn-secondary" type="submit">{{ icon('refresh') }} Reativar</button>
+  </form>
+  {% endif %}
+</div>
+
+<div class="grid-2">
+  <section class="panel">
+    <header class="panel-header">
+      <div>
+        <h2 class="panel-title">Dados pessoais</h2>
+        <p class="panel-subtitle">Identificação e situação</p>
+      </div>
+      {{ status_chip(student.active) }}
+    </header>
+    <div class="panel-body">
+      <div class="detail-grid">
+        {{ detail_item('Nome completo', student.name) }}
+        {{ detail_item('CPF', student.cpf|cpf) }}
+        {{ detail_item('Data de nascimento', student.birth_date|date_br) }}
+        {{ detail_item('Cadastrado em', student.created_at|date_br) }}
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <header class="panel-header">
+      <div>
+        <h2 class="panel-title">Contato</h2>
+        <p class="panel-subtitle">Telefone e e-mail do aluno</p>
+      </div>
+    </header>
+    <div class="panel-body">
+      <div class="detail-grid">
+        {{ detail_item('Telefone', student.phone|phone) }}
+        {{ detail_item('E-mail', student.email) }}
+        {{ detail_item('Responsável financeiro', student.financial_guardian.name if student.financial_guardian else '—') }}
+      </div>
+    </div>
+  </section>
+</div>
+
+<section class="panel">
+  <header class="panel-header">
+    <div>
+      <h2 class="panel-title">Responsáveis</h2>
+      <p class="panel-subtitle">{{ student.guardian_links|length }} vínculo(s)</p>
+    </div>
+  </header>
+  {% if student.guardian_links %}
+  <div class="panel-body-flush">
+    <table class="table table-stack">
+      <thead>
+        <tr><th>Nome</th><th>CPF</th><th>Telefone</th><th>Financeiro</th><th class="text-right">Ações</th></tr>
+      </thead>
+      <tbody>
+        {% for link in student.guardian_links %}
+        <tr>
+          <td data-label="Nome"><a class="link-strong" href="/responsaveis/{{ link.guardian.id }}">{{ link.guardian.name }}</a></td>
+          <td data-label="CPF">{{ link.guardian.cpf|cpf }}</td>
+          <td data-label="Telefone">{{ link.guardian.phone_primary|phone }}</td>
+          <td data-label="Financeiro">
+            {% if link.is_financial %}<span class="chip chip-info">Responsável financeiro</span>{% else %}<span class="muted">Não</span>{% endif %}
+          </td>
+          <td data-label="Ações" class="text-right">
+            <a class="btn btn-sm btn-secondary" href="/responsaveis/{{ link.guardian.id }}">Ver responsável</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="panel-body"><p class="muted">Nenhum responsável vinculado.</p></div>
+  {% endif %}
+</section>
+
+<section class="panel">
+  <header class="panel-header">
+    <div>
+      <h2 class="panel-title">Matrículas</h2>
+      <p class="panel-subtitle">{{ enrollments|length }} matrícula(s) registrada(s)</p>
+    </div>
+    <a class="btn btn-sm btn-primary" href="/matriculas/nova?student_id={{ student.id }}">{{ icon('plus') }} Nova matrícula</a>
+  </header>
+  {% if enrollments %}
+  <div class="panel-body-flush">
+    <table class="table table-stack">
+      <thead>
+        <tr><th>Curso / Turma</th><th>Início</th><th class="text-right">Valor final</th><th>Situação</th><th class="text-right">Ações</th></tr>
+      </thead>
+      <tbody>
+        {% for enrollment in enrollments %}
+        <tr>
+          <td data-label="Curso / Turma">
+            <a class="link-strong" href="/matriculas/{{ enrollment.id }}">{{ enrollment.course.name }}</a>
+            <span class="cell-sub">{{ enrollment.class_group.name }}</span>
+          </td>
+          <td data-label="Início">{{ enrollment.start_date|date_br }}</td>
+          <td data-label="Valor final" class="text-right">{{ enrollment.final_value_cents|cents }}</td>
+          <td data-label="Situação">{{ enrollment_status_chip(enrollment.status) }}</td>
+          <td data-label="Ações" class="text-right">
+            <a class="btn btn-sm btn-secondary" href="/matriculas/{{ enrollment.id }}">Detalhes</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="panel-body"><p class="muted">Nenhuma matrícula registrada para este aluno.</p></div>
+  {% endif %}
+</section>
+
+<section class="panel">
+  <header class="panel-header"><div><h2 class="panel-title">Endereço</h2></div></header>
+  <div class="panel-body">
+    {% if student.street or student.city or student.cep %}
+    <address class="address-block">
+      {% if student.street %}
+      {{ student.street }}{% if student.number %}, {{ student.number }}{% endif %}{% if student.complement %} — {{ student.complement }}{% endif %}<br>
+      {% endif %}
+      {% if student.district %}{{ student.district }}<br>{% endif %}
+      {% if student.city %}{{ student.city }}{% if student.state %}/{{ student.state }}{% endif %}<br>{% endif %}
+      {% if student.cep %}CEP {{ student.cep|cep }}{% endif %}
+    </address>
+    {% else %}
+    <p class="muted">Endereço não informado.</p>
+    {% endif %}
+  </div>
+</section>
+
+{% if student.notes %}
+<section class="panel">
+  <header class="panel-header"><div><h2 class="panel-title">Observações</h2></div></header>
+  <div class="panel-body"><p class="pre-wrap">{{ student.notes }}</p></div>
+</section>
+{% endif %}
+{% endblock %}

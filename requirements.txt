@@ -1,0 +1,16 @@
+# Dependências de produção — versões fixadas para builds reproduzíveis.
+# Python 3.12+ (desenvolvimento validado em 3.14; build Windows em 3.12).
+fastapi==0.165.2
+uvicorn[standard]==0.56.0
+SQLAlchemy==2.1.10
+alembic==1.20.1
+pydantic==2.14.4
+pydantic-settings==2.16.4
+Jinja2==3.1.6
+python-multipart==0.0.34
+itsdangerous==2.2.0
+reportlab==5.1.3
+openpyxl==3.1.5
+pillow==13.0.0
+charset-normalizer==3.5.3
+tzdata==2026.6

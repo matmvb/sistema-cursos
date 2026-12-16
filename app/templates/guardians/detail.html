@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import icon %}
+{% from "partials/ui.html" import status_chip, detail_item %}
+
+{% block title %}{{ guardian.name }}{% endblock %}
+{% block page_title %}{{ guardian.name }}{% endblock %}
+{% block page_subtitle %}Responsável desde {{ guardian.created_at|date_br }}{% endblock %}
+
+{% block content %}
+<div class="page-actions">
+  <a class="btn btn-secondary" href="/responsaveis">{{ icon('arrow-left') }} Voltar</a>
+  <a class="btn btn-primary" href="/responsaveis/{{ guardian.id }}/editar">{{ icon('edit') }} Editar</a>
+  {% if guardian.active %}
+  <form method="post" action="/responsaveis/{{ guardian.id }}/inativar" class="inline-form"
+        data-confirm="Inativar este responsável? O histórico será preservado.">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <button class="btn btn-danger" type="submit">{{ icon('power') }} Inativar</button>
+  </form>
+  {% else %}
+  <form method="post" action="/responsaveis/{{ guardian.id }}/reativar" class="inline-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <button class="btn btn-secondary" type="submit">{{ icon('refresh') }} Reativar</button>
+  </form>
+  {% endif %}
+</div>
+
+<div class="grid-2">
+  <section class="panel">
+    <header class="panel-header">
+      <div>
+        <h2 class="panel-title">Dados pessoais</h2>
+        <p class="panel-subtitle">Identificação e situação</p>
+      </div>
+      {{ status_chip(guardian.active) }}
+    </header>
+    <div class="panel-body">
+      <div class="detail-grid">
+        {{ detail_item('Nome completo', guardian.name) }}
+        {{ detail_item('CPF', guardian.cpf|cpf) }}
+        {{ detail_item('RG', guardian.rg) }}
+        {{ detail_item('Data de nascimento', guardian.birth_date|date_br if guardian.birth_date else '—') }}
+        {{ detail_item('Cadastrado em', guardian.created_at|date_br) }}
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <header class="panel-header">
+      <div>
+        <h2 class="panel-title">Contato</h2>
+        <p class="panel-subtitle">Telefones e e-mail</p>
+      </div>
+    </header>
+    <div class="panel-body">
+      <div class="detail-grid">
+        {{ detail_item('Telefone principal', guardian.phone_primary|phone) }}
+        {{ detail_item('Telefone secundário', guardian.phone_secondary|phone) }}
+        {{ detail_item('WhatsApp', guardian.whatsapp|phone) }}
+        {{ detail_item('E-mail', guardian.email) }}
+      </div>
+    </div>
+  </section>
+</div>
+
+<section class="panel">
+  <header class="panel-header">
+    <div>
+      <h2 class="panel-title">Endereço</h2>
+      <p class="panel-subtitle">Endereço residencial</p>
+    </div>
+  </header>
+  <div class="panel-body">
+    {% if guardian.street or guardian.city or guardian.cep %}
+    <address class="address-block">
+      {% if guardian.street %}
+      {{ guardian.street }}{% if guardian.number %}, {{ guardian.number }}{% endif %}{% if guardian.complement %} — {{ guardian.complement }}{% endif %}<br>
+      {% endif %}
+      {% if guardian.district %}{{ guardian.district }}<br>{% endif %}
+      {% if guardian.city %}{{ guardian.city }}{% if guardian.state %}/{{ guardian.state }}{% endif %}<br>{% endif %}
+      {% if guardian.cep %}CEP {{ guardian.cep|cep }}{% endif %}
+    </address>
+    {% else %}
+    <p class="muted">Endereço não informado.</p>
+    {% endif %}
+  </div>
+</section>
+
+<section class="panel">
+  <header class="panel-header">
+    <div>
+      <h2 class="panel-title">Alunos vinculados</h2>
+      <p class="panel-subtitle">{{ guardian.student_links|length }} vínculo(s)</p>
+    </div>
+  </header>
+  {% if guardian.student_links %}
+  <div class="panel-body-flush">
+    <table class="table table-stack">
+      <thead>
+        <tr><th>Aluno</th><th>Nascimento</th><th>Responsável financeiro</th><th class="text-right">Ações</th></tr>
+      </thead>
+      <tbody>
+        {% for link in guardian.student_links %}
+        <tr>
+          <td data-label="Aluno">
+            <a class="link-strong" href="/alunos/{{ link.student.id }}">{{ link.student.name }}</a>
+          </td>
+          <td data-label="Nascimento">{{ link.student.birth_date|date_br }}</td>
+          <td data-label="Responsável financeiro">
+            {% if link.is_financial %}<span class="chip chip-info">Financeiro</span>{% else %}<span class="muted">Não</span>{% endif %}
+          </td>
+          <td data-label="Ações" class="text-right">
+            <a class="btn btn-sm btn-secondary" href="/alunos/{{ link.student.id }}">Ver aluno</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="panel-body"><p class="muted">Nenhum aluno vinculado a este responsável.</p></div>
+  {% endif %}
+</section>
+
+{% if guardian.notes %}
+<section class="panel">
+  <header class="panel-header"><div><h2 class="panel-title">Observações</h2></div></header>
+  <div class="panel-body"><p class="pre-wrap">{{ guardian.notes }}</p></div>
+</section>
+{% endif %}
+{% endblock %}

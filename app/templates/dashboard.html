@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import icon %}
+
+{% block title %}Painel{% endblock %}
+{% block page_title %}Painel{% endblock %}
+{% block page_subtitle %}Visão geral da instituição · {{ generated_at }}{% endblock %}
+
+{% block content %}
+<div class="page-actions">
+  <a class="btn btn-secondary" href="/relatorios">{{ icon('chart') }} Relatórios</a>
+</div>
+
+<section class="kpi-grid" aria-label="Indicadores gerais">
+  {% for kpi in kpis %}
+  <article class="kpi-card tone-{{ kpi.tone }}">
+    <span class="kpi-icon">{{ icon(kpi.icon) }}</span>
+    <div class="kpi-body">
+      <span class="kpi-label">{{ kpi.label }}</span>
+      <strong class="kpi-value">{{ kpi.value }}</strong>
+      <span class="kpi-hint">{{ kpi.hint }}</span>
+    </div>
+  </article>
+  {% endfor %}
+</section>
+
+<section class="finance-grid" aria-label="Resumo financeiro">
+  {% for item in finance %}
+  <article class="finance-card finance-{{ item.tone }}">
+    <span class="finance-label">{{ item.label }}</span>
+    <strong class="finance-value">{{ item.value }}</strong>
+    <span class="finance-hint">{{ item.hint }}</span>
+  </article>
+  {% endfor %}
+</section>
+
+<div class="grid-2">
+  <section class="panel">
+    <header class="panel-header">
+      <div>
+        <h2 class="panel-title">Resumo financeiro</h2>
+        <p class="panel-subtitle">Cobrado x recebido nos últimos 6 meses</p>
+      </div>
+      <a class="btn btn-sm btn-secondary" href="/financeiro">Abrir financeiro</a>
+    </header>
+    <div class="panel-body">
+      <div class="chart" role="img" aria-label="Gráfico de barras comparando valores cobrados e recebidos nos últimos seis meses">
+        {% for month in months %}
+        <div class="chart-col">
+          <div class="chart-bars">
+            <span class="chart-bar expected" style="height: {{ month.charged_height }}%" title="Cobrado em {{ month.label }}: {{ month.charged_label }}"></span>
+            <span class="chart-bar received" style="height: {{ month.received_height }}%" title="Recebido em {{ month.label }}: {{ month.received_label }}"></span>
+          </div>
+          <span class="chart-label">{{ month.label }}</span>
+        </div>
+        {% endfor %}
+      </div>
+      <div class="chart-legend">
+        <span class="legend-item"><span class="legend-swatch expected"></span> Cobrado</span>
+        <span class="legend-item"><span class="legend-swatch received"></span> Recebido</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <header class="panel-header">
+      <div>
+        <h2 class="panel-title">Próximos vencimentos</h2>
+        <p class="panel-subtitle">Cobranças em aberto</p>
+      </div>
+      <span class="chip chip-neutral">{{ upcoming|length }}</span>
+    </header>
+    {% if upcoming %}
+    <div class="panel-body panel-body-flush">
+      <table class="table table-stack">
+        <thead>
+          <tr>
+            <th>Aluno</th>
+            <th>Vencimento</th>
+            <th class="text-right">Saldo</th>
+            <th>Situação</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for view in upcoming %}
+          <tr>
+            <td data-label="Aluno">
+              <a class="link-strong" href="/financeiro/cobrancas/{{ view.invoice.id }}">{{ view.invoice.student.name }}</a>
+              <span class="cell-sub">{{ view.invoice.enrollment.course.name }}</span>
+            </td>
+            <td data-label="Vencimento" class="nowrap">{{ view.invoice.due_date|date_br }}</td>
+            <td data-label="Saldo" class="text-right nowrap">{{ view.balance_cents|cents }}</td>
+            <td data-label="Situação"><span class="chip chip-{{ view.status_tone }}">{{ view.status_label }}</span></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="panel-body"><p class="muted">Nenhuma cobrança em aberto no momento.</p></div>
+    {% endif %}
+  </section>
+</div>
+
+<section class="panel">
+  <header class="panel-header">
+    <div>
+      <h2 class="panel-title">Recebimentos recentes</h2>
+      <p class="panel-subtitle">Últimos lançamentos financeiros válidos e estornados</p>
+    </div>
+    <a class="btn btn-sm btn-secondary" href="/financeiro/recibos">Recibos</a>
+  </header>
+  {% if recent %}
+  <div class="panel-body-flush">
+    <table class="table table-stack">
+      <thead>
+        <tr><th>Aluno</th><th>Data</th><th>Meio</th><th class="text-right">Valor líquido</th><th>Recibo</th></tr>
+      </thead>
+      <tbody>
+        {% for item in recent %}
+        <tr>
+          <td data-label="Aluno"><a class="link-strong" href="/financeiro/cobrancas/{{ item.invoice.id }}">{{ item.student.name }}</a></td>
+          <td data-label="Data" class="nowrap">{{ item.payment.payment_date|date_br }}</td>
+          <td data-label="Meio">{{ item.payment.method|payment_method }}</td>
+          <td data-label="Valor líquido" class="text-right nowrap">
+            {% if item.reversed %}<span class="muted">{{ item.net_cents|cents }}</span>{% else %}{{ item.net_cents|cents }}{% endif %}
+            {% if item.reversed %}<span class="cell-sub"><span class="chip chip-danger">Estornado</span></span>{% endif %}
+          </td>
+          <td data-label="Recibo">
+            {% if item.receipt %}
+            <a class="btn btn-sm btn-secondary" href="/financeiro/recibos/{{ item.receipt.id }}" target="_blank" rel="noopener">Recibo {{ item.receipt.number }}</a>
+            {% else %}—{% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="panel-body"><p class="muted">Nenhum recebimento registrado.</p></div>
+  {% endif %}
+</section>
+
+<section class="panel">
+  <header class="panel-header">
+    <div>
+      <h2 class="panel-title">Atalhos</h2>
+      <p class="panel-subtitle">Rotinas principais do sistema</p>
+    </div>
+  </header>
+  <div class="panel-body">
+    <div class="quick-actions">
+      <a class="btn btn-secondary" href="/alunos/novo">{{ icon('plus') }} Novo aluno</a>
+      <a class="btn btn-secondary" href="/matriculas/nova">{{ icon('clipboard') }} Nova matrícula</a>
+      <a class="btn btn-secondary" href="/financeiro/gerar">{{ icon('wallet') }} Gerar mensalidades</a>
+      <a class="btn btn-secondary" href="/financeiro">{{ icon('chart') }} Cobranças</a>
+      <a class="btn btn-secondary" href="/servidor">{{ icon('server') }} Sistema</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import icon %}
+
+{% macro backup_status(record) -%}
+{% if record.deleted_at %}
+<span class="chip chip-neutral">Removido</span>
+{% elif record.status == 'valid' %}
+<span class="chip chip-success">Válido</span>
+{% elif record.status == 'invalid' %}
+<span class="chip chip-danger">Inválido</span>
+{% elif record.status == 'failed' %}
+<span class="chip chip-danger">Falha</span>
+{% else %}
+<span class="chip chip-neutral">{{ record.status or '—' }}</span>
+{% endif %}
+{%- endmacro %}
+
+{% block title %}Backup e restauração{% endblock %}
+{% block page_title %}Backup e restauração{% endblock %}
+{% block page_subtitle %}Proteção, integridade e recuperação dos dados locais{% endblock %}
+
+{% block content %}
+{% if maintenance.active %}
+<div class="callout callout-warning">
+  <strong>Sistema em manutenção</strong>
+  <p>Uma restauração está em andamento. Aguarde a conclusão antes de continuar.</p>
+</div>
+{% endif %}
+
+<div class="finance-grid finance-grid-4">
+  <article class="finance-card finance-success">
+    <span class="finance-label">Último automático</span>
+    <strong class="finance-value">{{ summary.last_auto_text }}</strong>
+    <span class="finance-hint">{% if summary.last_auto %}{{ backup_status(summary.last_auto) }}{% else %}Nenhum registro{% endif %}</span>
+  </article>
+  <article class="finance-card">
+    <span class="finance-label">Último manual</span>
+    <strong class="finance-value">{{ summary.last_manual_text }}</strong>
+    <span class="finance-hint">{% if summary.last_manual %}{{ type_labels.get(summary.last_manual.backup_type, summary.last_manual.backup_type) }}{% else %}Nenhum registro{% endif %}</span>
+  </article>
+  <article class="finance-card finance-warning">
+    <span class="finance-label">Próxima execução</span>
+    <strong class="finance-value">{{ summary.next_run_text }}</strong>
+    <span class="finance-hint">{{ 'Agendador ativo' if summary.scheduler_enabled else 'Agendador desativado' }} · {{ summary.schedule_text }}</span>
+  </article>
+  <article class="finance-card">
+    <span class="finance-label">Backups disponíveis</span>
+    <strong class="finance-value">{{ summary.available|length }}</strong>
+    <span class="finance-hint">{{ summary.total_size_text }} · {{ summary.free_space_text }} livres</span>
+  </article>
+</div>
+
+{% for warning in summary.warnings %}
+<div class="alert alert-warning" role="status"><span class="alert-text">{{ warning }}</span></div>
+{% endfor %}
+
+<section class="panel">
+  <header class="panel-header">
+    <div>
+      <h2 class="panel-title">Backup manual</h2>
+      <p class="panel-subtitle">Gere uma cópia consistente do banco para guardar fora do computador.</p>
+    </div>
+  </header>
+  <form method="post" action="/backup/manual" class="form panel-body" data-report-form>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div class="report-filter-grid">
+      <div class="field field-wide">
+        <label for="description">Descrição ou observação</label>
+        <input id="description" name="description" type="text" maxlength="200"
+               placeholder="Ex.: antes de uma atualização">
+        <span class="field-hint">Opcional. Ajuda a identificar o motivo do backup.</span>
+      </div>
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-primary" type="submit" data-report-submit>{{ icon('database') }} Gerar backup manual</button>
+    </div>
+  </form>
+</section>
+
+<section class="panel">
+  <header class="panel-header">
+    <div>
+      <h2 class="panel-title">Histórico de backups</h2>
+      <p class="panel-subtitle">{{ summary.records|length }} registro(s) · retenção automática de {{ summary.retention_days }} dias</p>
+    </div>
+  </header>
+  {% if summary.record_views %}
+  <div class="panel-body-flush table-scroll">
+    <table class="table table-stack report-table">
+      <thead>
+        <tr>
+          <th>Data/hora</th><th>Tipo</th><th>Descrição</th><th>Arquivo</th>
+          <th>Tamanho</th><th>SHA-256</th><th>Integridade</th><th>Status</th><th class="text-right">Ações</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in summary.record_views %}
+        {% set record = item.record %}
+        <tr>
+          <td data-label="Data/hora" class="nowrap">{{ item.created_at_text }}</td>
+          <td data-label="Tipo">{{ type_labels.get(record.backup_type, record.backup_type) }}</td>
+          <td data-label="Descrição">{{ record.description or '—' }}</td>
+          <td data-label="Arquivo"><span class="mono small">{{ record.filename }}</span></td>
+          <td data-label="Tamanho" class="nowrap">{{ record.size_bytes|bytes if record.size_bytes else '—' }}</td>
+          <td data-label="SHA-256"><span class="mono small">{{ (record.sha256 or '—')[:12] }}{% if record.sha256 %}…{% endif %}</span></td>
+          <td data-label="Integridade">{{ 'OK' if record.integrity_ok else 'Falha' }}</td>
+          <td data-label="Status">{{ backup_status(record) }}{% if not item.available %}<span class="cell-sub">arquivo indisponível</span>{% endif %}</td>
+          <td data-label="Ações" class="text-right">
+            <div class="inline-details">
+              <form method="post" action="/backup/{{ record.id }}/verificar">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <button class="btn btn-sm btn-secondary" type="submit" {% if not item.available %}disabled{% endif %}>Verificar</button>
+              </form>
+              {% if item.available and record.status == 'valid' %}
+              <a class="btn btn-sm btn-danger" href="/backup/{{ record.id }}/restaurar">Restaurar</a>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% if record.error %}
+        <tr class="report-error-row"><td colspan="9"><span class="field-error">{{ record.error }}</span></td></tr>
+        {% endif %}
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="panel-body"><p class="muted">Nenhum backup registrado. Gere o primeiro backup manual.</p></div>
+  {% endif %}
+</section>
+
+<section class="panel">
+  <header class="panel-header">
+    <div>
+      <h2 class="panel-title">Operações recentes</h2>
+      <p class="panel-subtitle">Eventos de backup, retenção, verificação e restauração</p>
+    </div>
+  </header>
+  {% if summary.events %}
+  <div class="panel-body-flush table-scroll">
+    <table class="table table-stack report-table">
+      <thead><tr><th>Data/hora</th><th>Evento</th><th>Resultado</th><th>Detalhe</th></tr></thead>
+      <tbody>
+        {% for event in summary.events %}
+        <tr>
+          <td data-label="Data/hora" class="nowrap">{{ event.timestamp_text }}</td>
+          <td data-label="Evento"><span class="mono small">{{ event.event }}</span></td>
+          <td data-label="Resultado">{{ event.result }}</td>
+          <td data-label="Detalhe">{{ event.detail or '—' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="panel-body"><p class="muted">Nenhuma operação registrada.</p></div>
+  {% endif %}
+</section>
+
+<section class="panel">
+  <div class="panel-body muted small">
+    Diretório de backups: <code>{{ summary.backup_root }}</code>. O acesso aos arquivos é restrito ao servidor; não há URL pública de download.
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,95 @@
+{% from "partials/macros.html" import icon %}
+
+{% macro status_chip(active) -%}
+<span class="chip {{ 'chip-success' if active else 'chip-neutral' }}">
+  {{ 'Ativo' if active else 'Inativo' }}
+</span>
+{%- endmacro %}
+
+{% macro pagination(page_obj, request) -%}
+<div class="pagination">
+  <span class="pagination-info">
+    {% if page_obj.total %}
+      Exibindo {{ page_obj.first_item }}–{{ page_obj.last_item }} de {{ page_obj.total }}
+    {% else %}
+      Nenhum registro
+    {% endif %}
+  </span>
+  {% if page_obj.pages > 1 %}
+  <nav class="pagination-links" aria-label="Paginação">
+    {% if page_obj.has_previous %}
+    <a class="page-link" href="{{ request.url.include_query_params(page=page_obj.page - 1) }}">Anterior</a>
+    {% else %}
+    <span class="page-link is-disabled">Anterior</span>
+    {% endif %}
+    <span class="page-current">Página {{ page_obj.page }} de {{ page_obj.pages }}</span>
+    {% if page_obj.has_next %}
+    <a class="page-link" href="{{ request.url.include_query_params(page=page_obj.page + 1) }}">Próxima</a>
+    {% else %}
+    <span class="page-link is-disabled">Próxima</span>
+    {% endif %}
+  </nav>
+  {% endif %}
+</div>
+{%- endmacro %}
+
+{% macro empty_state(title, text, href=None, action=None) -%}
+<div class="empty-state">
+  <span class="empty-icon">{{ icon('search') }}</span>
+  <strong>{{ title }}</strong>
+  <p>{{ text }}</p>
+  {% if href and action %}
+  <a class="btn btn-primary" href="{{ href }}">{{ icon('plus') }} {{ action }}</a>
+  {% endif %}
+</div>
+{%- endmacro %}
+
+{% macro detail_item(label, value, mono=False) -%}
+<div class="detail-item">
+  <span class="detail-label">{{ label }}</span>
+  <span class="detail-value{% if mono %} mono{% endif %}">{{ value if value not in (None, '') else '—' }}</span>
+</div>
+{%- endmacro %}
+
+{% macro form_summary(errors) -%}
+{% set general = errors.get('_form') %}
+{% if general %}
+<div class="alert alert-danger" role="alert"><span class="alert-text">{{ general }}</span></div>
+{% elif errors %}
+<div class="alert alert-danger" role="alert"><span class="alert-text">Revise os campos destacados abaixo.</span></div>
+{% endif %}
+{%- endmacro %}
+
+{% macro enrollment_status_chip(status) -%}
+{% set labels = {'active': 'Ativa', 'suspended': 'Suspensa', 'cancelled': 'Cancelada', 'completed': 'Concluída'} %}
+{% set tones = {'active': 'success', 'suspended': 'warning', 'cancelled': 'danger', 'completed': 'info'} %}
+<span class="chip chip-{{ tones.get(status, 'neutral') }}">{{ labels.get(status, status) }}</span>
+{%- endmacro %}
+
+{% macro occupancy_badge(occupancy) -%}
+{% if occupancy.overbooked %}
+<span class="chip chip-danger">{{ occupancy.active }}/{{ occupancy.capacity }} · +{{ occupancy.overbooked }}</span>
+{% elif occupancy.is_full %}
+<span class="chip chip-warning">{{ occupancy.active }}/{{ occupancy.capacity }} · lotada</span>
+{% else %}
+<span class="chip chip-success">{{ occupancy.active }}/{{ occupancy.capacity }} · {{ occupancy.available }} vaga(s)</span>
+{% endif %}
+{%- endmacro %}
+
+{% macro seat_meter(occupancy) -%}
+<div class="seat-meter" role="img" aria-label="{{ occupancy.active }} de {{ occupancy.capacity }} vagas ocupadas">
+  <span class="seat-meter-fill{{ ' is-over' if occupancy.overbooked }}" style="width: {{ occupancy.usage_percent }}%"></span>
+</div>
+{%- endmacro %}
+
+{% macro session_status_chip(status) -%}
+{% set labels = {'scheduled': 'Agendada', 'held': 'Realizada', 'cancelled': 'Cancelada'} %}
+{% set tones = {'scheduled': 'info', 'held': 'success', 'cancelled': 'neutral'} %}
+<span class="chip chip-{{ tones.get(status, 'neutral') }}">{{ labels.get(status, status) }}</span>
+{%- endmacro %}
+
+{% macro attendance_status_chip(status) -%}
+{% set labels = {'present': 'Presente', 'absent': 'Falta', 'justified': 'Falta justificada'} %}
+{% set tones = {'present': 'success', 'absent': 'danger', 'justified': 'warning'} %}
+<span class="chip chip-{{ tones.get(status, 'neutral') }}">{{ labels.get(status, status) }}</span>
+{%- endmacro %}

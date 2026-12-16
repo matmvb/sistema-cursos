@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import icon %}
+{% from "partials/forms.html" import field, textarea %}
+{% from "partials/ui.html" import form_summary %}
+
+{% block title %}{{ 'Editar curso' if is_edit else 'Novo curso' }}{% endblock %}
+{% block page_title %}{{ 'Editar curso' if is_edit else 'Novo curso' }}{% endblock %}
+{% block page_subtitle %}{{ course.name if is_edit else 'Cadastro de curso e valor de referência' }}{% endblock %}
+
+{% block content %}
+<section class="panel">
+  <header class="panel-header">
+    <div>
+      <h2 class="panel-title">Dados do curso</h2>
+      <p class="panel-subtitle">Campos com <span class="req">*</span> são obrigatórios</p>
+    </div>
+  </header>
+
+  <form method="post"
+        action="{% if is_edit %}/cursos/{{ course.id }}/editar{% else %}/cursos/novo{% endif %}"
+        class="form panel-body">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    {{ form_summary(errors) }}
+
+    <div class="form-section">
+      <h3 class="form-section-title">Identificação</h3>
+      <div class="form-grid">
+        {{ field('name', 'Nome do curso', form.get('name', ''), errors.get('name'), required=True, maxlength=120) }}
+        {{ field('default_price_cents', 'Valor de referência (R$)', form.get('default_price_cents', ''), errors.get('default_price_cents'), inputmode='decimal', hint='Valor padrão sugerido nas matrículas.', extra='data-mask="money" placeholder="0,00"') }}
+        {{ field('workload_hours', 'Carga horária (horas)', form.get('workload_hours', ''), errors.get('workload_hours'), inputmode='numeric', maxlength=5) }}
+        {{ field('duration_months', 'Duração (meses)', form.get('duration_months', ''), errors.get('duration_months'), inputmode='numeric', maxlength=4) }}
+      </div>
+    </div>
+
+    <div class="form-section">
+      <h3 class="form-section-title">Descrição</h3>
+      {{ textarea('description', 'Descrição do curso', form.get('description', ''), errors.get('description'), rows=4, maxlength=2000) }}
+    </div>
+
+    <div class="form-actions">
+      <button class="btn btn-primary" type="submit">{{ icon('check-square') }} Salvar curso</button>
+      <a class="btn btn-secondary" href="{% if is_edit %}/cursos/{{ course.id }}{% else %}/cursos{% endif %}">Cancelar</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

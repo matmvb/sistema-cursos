@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import icon %}
+{% from "partials/forms.html" import field, textarea %}
+{% from "partials/ui.html" import form_summary, enrollment_status_chip %}
+
+{% block title %}Transferir matrícula{% endblock %}
+{% block page_title %}Transferir turma{% endblock %}
+{% block page_subtitle %}{{ enrollment.student.name }} · {{ enrollment.course.name }}{% endblock %}
+
+{% block content %}
+<div class="page-actions">
+  <a class="btn btn-secondary" href="/matriculas/{{ enrollment.id }}">{{ icon('arrow-left') }} Voltar</a>
+</div>
+
+<div class="grid-2">
+  <section class="panel">
+    <header class="panel-header">
+      <div><h2 class="panel-title">Matrícula atual</h2><p class="panel-subtitle">Turma de origem</p></div>
+      {{ enrollment_status_chip(enrollment.status) }}
+    </header>
+    <div class="panel-body">
+      <div class="detail-grid">
+        <div class="detail-item"><span class="detail-label">Aluno</span><span class="detail-value">{{ enrollment.student.name }}</span></div>
+        <div class="detail-item"><span class="detail-label">Curso</span><span class="detail-value">{{ enrollment.course.name }}</span></div>
+        <div class="detail-item"><span class="detail-label">Turma atual</span><span class="detail-value">{{ enrollment.class_group.name }}</span></div>
+        <div class="detail-item"><span class="detail-label">Valor final</span><span class="detail-value">{{ enrollment.final_value_cents|cents }}</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <header class="panel-header">
+      <div><h2 class="panel-title">Como funciona</h2><p class="panel-subtitle">Regras da transferência</p></div>
+    </header>
+    <div class="panel-body">
+      <div class="callout">
+        <strong>Somente turma ativa do mesmo curso</strong>
+        <p>A vaga da turma atual é liberada e a turma de destino precisa ter disponibilidade.
+           O histórico anterior permanece registrado e a operação é auditada.</p>
+      </div>
+    </div>
+  </section>
+</div>
+
+<section class="panel">
+  <header class="panel-header">
+    <div>
+      <h2 class="panel-title">Nova turma</h2>
+      <p class="panel-subtitle">Selecione o destino e informe a justificativa</p>
+    </div>
+  </header>
+
+  <form method="post" action="/matriculas/{{ enrollment.id }}/transferir" class="form panel-body"
+        data-confirm="Confirmar a transferência de turma? A vaga atual será liberada.">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    {{ form_summary(errors) }}
+
+    <div class="form-section">
+      <h3 class="form-section-title">Destino</h3>
+      {% if classes %}
+      <div class="form-grid">
+        <div class="field{% if errors.get('class_id') %} has-error{% endif %}">
+          <label for="class_id">Turma de destino <span class="req">*</span></label>
+          <select id="class_id" name="class_id" required>
+            <option value="">Selecione a turma</option>
+            {% for class_group in classes %}
+            {% set occ = occupancies.get(class_group.id) %}
+            <option value="{{ class_group.id }}" {{ 'selected' if form.get('class_id')|string == class_group.id|string }}>
+              {{ class_group.name }} — {{ occ.active }}/{{ occ.capacity }} vagas
+            </option>
+            {% endfor %}
+          </select>
+          {% if errors.get('class_id') %}<span class="field-error">{{ errors.get('class_id') }}</span>{% endif %}
+        </div>
+        {{ field('transfer_date', 'Data da transferência', form.get('transfer_date', ''), errors.get('transfer_date'), type='date', required=True) }}
+      </div>
+      {% else %}
+      <div class="callout callout-warning">
+        <strong>Nenhuma outra turma ativa deste curso</strong>
+        <p>Cadastre ou reative outra turma do curso para realizar a transferência.</p>
+      </div>
+      {% endif %}
+    </div>
+
+    {% if classes %}
+    <div class="form-section">
+      <h3 class="form-section-title">Justificativa</h3>
+      {{ textarea('justification', 'Motivo da transferência', form.get('justification', ''), errors.get('justification'), rows=3, maxlength=2000, hint='Obrigatório. Fica registrado no histórico e na auditoria.') }}
+      {{ textarea('override_justification', 'Justificativa para exceder a capacidade', form.get('override_justification', ''), errors.get('override_justification'), rows=2, maxlength=2000, hint='Preencha somente se a turma de destino estiver lotada.') }}
+    </div>
+
+    <div class="form-actions">
+      <button class="btn btn-primary" type="submit">{{ icon('refresh') }} Confirmar transferência</button>
+      <a class="btn btn-secondary" href="/matriculas/{{ enrollment.id }}">Cancelar</a>
+    </div>
+    {% endif %}
+  </form>
+</section>
+{% endblock %}
