@@ -6,8 +6,9 @@ manual de operação nem o guia de backup.
 
 **Regra principal:** em caso de dúvida, não apague o banco, não apague os
 backups e não execute reparos manuais. Preserve os arquivos e procure suporte.
-Este guia complementa o **Manual de operação** (`Manual-de-Operacao.pdf`) e o
-guia **Backup e Restauração** (`Backup-e-Restauracao.pdf`).
+Este guia complementa o [Manual de operação](MANUAL-OPERACAO.md) e o
+[guia de Backup e Restauração](GUIA-BACKUP-RESTAURACAO.md), também disponíveis
+como PDFs no pacote de instalação.
 
 ## 1. Onde ficam os arquivos
 
@@ -203,8 +204,8 @@ backup validado devem ser conferidos.
 
 Antes de desinstalar, faça uma cópia dos backups. Não use o atalho **Remover
 dados permanentemente** se houver qualquer dúvida sobre a necessidade dos dados.
-Para transferir os dados para outro computador, consulte a seção 11 do **Manual
-de operação** (`Manual-de-Operacao.pdf`).
+Para transferir os dados para outro computador, consulte a
+[seção 11 do Manual de operação](MANUAL-OPERACAO.md#11-transferir-os-dados-para-outro-computador).
 
 ## 10. Quando solicitar suporte
 

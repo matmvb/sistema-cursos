@@ -1,232 +1,202 @@
-# SistemaCursos — Sistema de Gestão de Cursos
+# SistemaCursos
 
-Aplicação web local para gestão administrativa, financeira e acadêmica de uma
-instituição de ensino. Foi projetada para uso individual em um único computador
-Windows, com acesso pelo navegador em `http://127.0.0.1:8000`.
+<img src="assets/SistemaCursos.png" alt="Ícone do SistemaCursos" width="88" align="right">
 
-O sistema funciona **offline**, sem login, sem perfis de usuário e sem acesso pela
-rede local. O banco de dados fica no próprio computador, separado dos binários do
-programa.
+O SistemaCursos é um aplicativo local de gestão para instituições de ensino.
+Reúne cadastros, matrículas, mensalidades, pagamentos, frequência, relatórios e
+backup em um único programa para Windows.
 
-## Objetivo
+Foi pensado para uma instituição que precisa manter a rotina administrativa,
+financeira e acadêmica em um único computador. O sistema utiliza um servidor HTTP
+local, acessado pelo navegador em `http://127.0.0.1:8000`, mas não depende de
+servidor externo, hospedagem, serviços em nuvem ou conexão com internet durante o
+uso. O acesso é feito com um usuário por vez e sem tela de login.
 
-Oferecer uma solução completa e de baixa manutenção para uma instituição de ensino
-controlar cadastros, matrículas, mensalidades, pagamentos, recibos, frequência,
-relatórios e backups em um único computador, sem depender de internet, nuvem ou
-servidor externo.
+## Interface
+
+As imagens abaixo são capturas reais da aplicação, obtidas com dados fictícios
+de demonstração.
+
+<img src="docs/images/dashboard.png" alt="Painel do SistemaCursos com dados fictícios de demonstração" width="880">
+
+Outras telas: [Alunos](docs/images/alunos.png) ·
+[Financeiro](docs/images/financeiro.png) ·
+[Relatórios](docs/images/relatorios.png).
 
 ## Funcionalidades
 
-- Cadastro de responsáveis, alunos, professores, cursos e turmas.
-- Matrículas, transferências, situações e controle de vagas.
-- Mensalidades, pagamentos totais/parciais, estornos, saldos e recibos em PDF.
-- Frequência por aula, presenças, faltas, faltas justificadas e histórico.
-- Relatórios administrativos, financeiros e acadêmicos em PDF e Excel.
-- Dashboard com indicadores calculados a partir dos dados cadastrados.
-- Backup automático diário, backup manual, verificação de integridade SHA-256,
-  restauração controlada com backup de segurança e rollback.
+- **Cadastros:** responsáveis, alunos, professores, cursos e turmas, com busca,
+  filtros, vínculos entre aluno e responsáveis e inativação lógica.
+- **Cursos e turmas:** carga horária, duração, valor padrão, professor, dias da
+  semana, horários, período e capacidade de vagas.
+- **Matrículas:** matrícula por aluno, curso e turma, valor contratado,
+  desconto fixo ou percentual, dia de vencimento, controle de vagas,
+  transferência de turma, situações e histórico de alterações.
+- **Financeiro:** geração mensal de cobranças por competência, pagamentos totais
+  ou parciais, estornos auditados, saldos, situações de cobrança e recibos em
+  PDF.
+- **Frequência:** aulas por turma, lançamento individual e em lote, presenças,
+  faltas, faltas justificadas e histórico de correções.
+- **Relatórios:** 13 relatórios administrativos, financeiros e acadêmicos em PDF
+  e Excel.
+- **Painel:** indicadores de alunos, turmas, matrículas, valores recebidos e
+  cobranças em aberto.
+- **Backup e restauração:** backup automático diário às 23h no fuso
+  `America/Sao_Paulo`, backup manual, verificação SHA-256 e de integridade do
+  SQLite, restauração com backup de segurança e rollback.
 
 ## Tecnologias
 
-- **Python 3.12+**
-- **FastAPI** e **Uvicorn** (um único worker, bind em `127.0.0.1`)
-- **SQLite** em modo WAL, **SQLAlchemy 2.x** e **Alembic**
-- **Jinja2**, HTML, CSS e JavaScript sem frameworks de UI ou CDN
-- **ReportLab** para recibos e relatórios em PDF
-- **openpyxl** para exportação em Excel
-- **PyInstaller** para o executável Windows (`onedir`)
-- **NSIS 3.13** com compactação Zlib para o instalador Windows
+| Camada | Uso no projeto |
+|---|---|
+| Interface | Jinja2, HTML, CSS e JavaScript próprios, sem CDN ou framework de UI |
+| Web | FastAPI e Uvicorn em um único worker, restrito a `127.0.0.1` |
+| Dados | SQLite em modo WAL, SQLAlchemy 2.x e Alembic (revisão `0005_attendance`) |
+| Documentos | ReportLab para PDF e openpyxl para Excel |
+| Distribuição | PyInstaller `onedir` e NSIS 3.13 com compactação Zlib |
+| Qualidade | pytest e Ruff |
 
-## Arquitetura geral
+A aplicação requer Python 3.12 ou superior em desenvolvimento. O executável
+Windows é gerado com Python 3.12 x64.
 
-Aplicação **monolítica modular** executada em um único processo local:
+## Arquitetura
+
+O sistema é uma aplicação web monolítica modular executada em um único processo:
 
 ```text
-Navegador local  ──HTTP (127.0.0.1)──▶  Uvicorn (1 worker)
-                                            │
-                             FastAPI + Jinja2 + middlewares
-                                            │
-                       routers → services → SQLAlchemy → SQLite (WAL)
-                                            │
-                       PDF (ReportLab) · Excel (openpyxl)
+Navegador local
+      │ HTTP em 127.0.0.1:8000
+      ▼
+FastAPI + Jinja2 + middlewares
+      │
+routers → services → SQLAlchemy → SQLite (WAL)
+      │
+ReportLab (PDF) · openpyxl (Excel)
 ```
 
-- O servidor escuta exclusivamente em `127.0.0.1:8000`; não há bind externo,
-  firewall ou descoberta de rede.
-- A sessão local é usada apenas para CSRF e mensagens flash. Não há tela de
-  login, senha, token de configuração ou perfil de acesso.
-- Operações financeiras e históricos usam valores em centavos, exclusão lógica
-  quando aplicável e trilha de auditoria.
+- O servidor aceita conexões apenas em `127.0.0.1:8000`.
+- A sessão local é usada somente para CSRF e mensagens flash; não há login,
+  perfis ou token de configuração.
 - As migrações Alembic são aplicadas automaticamente na inicialização.
-- O executável Windows inicia o servidor, confirma `/healthz`, abre o navegador
-  padrão uma única vez quando o servidor está pronto, detecta porta ocupada,
-  evita segunda instância e encerra com Ctrl+C.
+- Em desenvolvimento, os dados ficam em `data/`; no programa instalado, ficam em
+  `%PROGRAMDATA%\SistemaCursos`.
+- O launcher Windows inicia o servidor, aguarda `/healthz`, abre o navegador
+  quando o sistema está pronto, evita segunda instância e encerra com Ctrl+C.
 
 Detalhes em [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
-## Requisitos
+## Execução e instalação
 
-### Para usar o programa instalado
+### Programa instalado no Windows
 
-- Windows x64. A referência validada é Windows 11 x64; o Windows 10 não foi
-  validado separadamente.
-- Navegador atualizado (Microsoft Edge, Google Chrome ou Mozilla Firefox).
-- Permissão de administrador apenas para instalar ou desinstalar.
-- Espaço em disco para o programa e para os dados.
-- Internet não é necessária para instalar nem para usar o sistema.
+O instalador e o pacote de entrega são gerados fora do repositório. Para
+instalar:
 
-### Para desenvolvimento
+1. Execute `SistemaCursos-Setup-0.1.0.exe` como administrador.
+2. Mantenha a pasta padrão `C:\Program Files\SistemaCursos`.
+3. Conclua a instalação e abra **Abrir SistemaCursos** no menu Iniciar.
+4. O navegador padrão abre o painel em `http://127.0.0.1:8000`.
 
-- Python 3.12 ou superior (o build Windows usa Python 3.12 x64).
-- Ambiente virtual Python e as dependências de `requirements-dev.txt`.
-- Para gerar os artefatos Windows: ferramentas de `requirements-build.txt` e
-  NSIS 3.13, em Windows x64.
+O programa instalado não precisa de Python, Git, Node.js, WSL ou ambiente
+virtual. Consulte [`docs/INSTALACAO-USUARIO.md`](docs/INSTALACAO-USUARIO.md) e
+[`docs/MANUAL-OPERACAO.md`](docs/MANUAL-OPERACAO.md).
 
-## Estrutura do repositório
+### Ambiente de desenvolvimento
 
-```text
-app/
-  core/          configuração, CSRF/sessão local, logs, formatação e manutenção
-  database/      engine SQLite, sessões e migrações Alembic
-  models/        modelos SQLAlchemy
-  schemas/       validação e normalização Pydantic
-  routers/       rotas HTTP da aplicação
-  services/      regras de negócio, relatórios e backup
-  templates/     templates Jinja2
-  static/        CSS, JavaScript e imagens locais
-assets/          ícone e imagem do projeto
-build/windows/   scripts e checagens de build Windows
-docs/            documentação técnica e de uso
-installer/       script NSIS e scripts auxiliares do instalador
-scripts/         inicialização, diagnóstico e preparação de ambiente
-tests/           suíte automatizada pytest
-launcher.py      launcher do executável Windows
-run.py           entrada de desenvolvimento
-SistemaCursos.spec  especificação PyInstaller
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install --upgrade pip
+.venv/bin/python -m pip install -r requirements-dev.txt
+.venv/bin/python run.py
 ```
 
-Diretórios e arquivos gerados localmente — como `.venv/`, `dist/`, `data/`,
-`backups/`, `build/SistemaCursos/`, logs, caches, bancos e segredos — não são
-versionados. Consulte [`.gitignore`](.gitignore).
-
-## Instalação e execução para desenvolvimento
-
-### Windows
+No Windows, os scripts auxiliares equivalentes são:
 
 ```bat
 scripts\setup_dev.bat
 scripts\start.bat
 ```
 
-### Linux/macOS
-
-```bash
-python3 -m venv .venv
-.venv/bin/python -m pip install -r requirements-dev.txt
-scripts/start.sh
-```
-
-Também é possível iniciar diretamente:
-
-```bash
-.venv/bin/python run.py
-```
-
-Abra `http://127.0.0.1:8000`. O sistema abre diretamente no painel, sem login.
-Para desenvolvimento com recarga automática:
+Abra `http://127.0.0.1:8000`. Para recarga automática em desenvolvimento:
 
 ```bash
 SC_RELOAD=1 .venv/bin/python run.py
 ```
 
-Em desenvolvimento, os dados ficam em `data/` na raiz do projeto, salvo quando
-`SC_DATA_DIR` apontar para outro diretório. Variáveis de ambiente relevantes
-estão descritas em [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md).
+As variáveis de ambiente e a organização do código estão em
+[`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md).
 
-## Testes
+### Executável e instalador Windows
 
-A suíte automatizada utiliza `pytest` com banco temporário isolado por teste e
-dados fictícios:
-
-```bash
-.venv/bin/python -m pytest
-```
-
-Verificações de qualidade e banco:
-
-```bash
-.venv/bin/ruff check app tests scripts run.py launcher.py build/windows/build_checks.py
-SC_DATA_DIR=/tmp/sistemacursos-alembic .venv/bin/python -m alembic upgrade head
-SC_DATA_DIR=/tmp/sistemacursos-alembic .venv/bin/python -m alembic check
-```
-
-Estado documentado: **283 testes aprovados**, Ruff sem apontamentos e Alembic
-sem novas operações. Consulte [`docs/TESTING.md`](docs/TESTING.md) para escopo,
-limitações e validação manual em Windows.
-
-## Build Windows e instalador NSIS
-
-O executável e o instalador são gerados apenas no ambiente de build Windows e
-**não são versionados neste repositório**:
+Em um Windows x64 com Python 3.12 x64 e NSIS 3.13:
 
 ```powershell
 .\build\windows\build.ps1
 ```
 
-Para gerar somente o executável:
+O script gera o executável em `dist\SistemaCursos\` e o instalador em
+`dist\installer\SistemaCursos-Setup-0.1.0.exe`. Para gerar somente o executável,
+use `-SkipInstaller`. Os artefatos são ignorados pelo Git e não fazem parte do
+repositório. Consulte [`docs/BUILD-WINDOWS.md`](docs/BUILD-WINDOWS.md).
 
-```powershell
-.\build\windows\build.ps1 -SkipInstaller
-```
+## Dados e backup
 
-O modo completo gera:
+No programa instalado no Windows:
 
-```text
-dist\SistemaCursos\SistemaCursos.exe
-dist\installer\SistemaCursos-Setup-0.1.0.exe
-```
-
-O instalador usa NSIS 3.13, compactação Zlib, sem LZMA e sem plugins de
-terceiros. Instala o programa em `C:\Program Files\SistemaCursos` por padrão e
-mantém os dados em `%PROGRAMDATA%\SistemaCursos`. Consulte
-[`docs/BUILD-WINDOWS.md`](docs/BUILD-WINDOWS.md) e
-[`build/windows/README.md`](build/windows/README.md).
-
-## Dados, backup e restauração
-
-No programa instalado:
-
-- Programa: `C:\Program Files\SistemaCursos`.
-- Dados persistentes: `C:\ProgramData\SistemaCursos`.
-- Banco de dados: `C:\ProgramData\SistemaCursos\sistema.db`.
-- Backups automáticos: `C:\ProgramData\SistemaCursos\backups\automaticos`.
-- Backups manuais e de segurança: `C:\ProgramData\SistemaCursos\backups\manuais`.
+| Item | Local |
+|---|---|
+| Programa | `C:\Program Files\SistemaCursos` |
+| Dados, banco e backups | `C:\ProgramData\SistemaCursos` |
+| Banco de dados | `C:\ProgramData\SistemaCursos\sistema.db` |
+| Backups automáticos | `C:\ProgramData\SistemaCursos\backups\automaticos` |
+| Backups manuais e de segurança | `C:\ProgramData\SistemaCursos\backups\manuais` |
 
 O banco nunca fica em `Program Files`. Atualizações, reinstalações e a
 desinstalação normal preservam os dados em `ProgramData`. A remoção permanente
-dos dados é uma operação separada e exige confirmação digitada (`APAGAR`).
+é uma ação separada, exige confirmação digitada (`APAGAR`) e é irreversível.
 
-O sistema gera backup automático diário às 23:00 `America/Sao_Paulo` e permite
-backup manual, verificação SHA-256/integridade SQLite e restauração com backup
-de segurança e rollback. Consulte [`docs/GUIA-BACKUP-RESTAURACAO.md`](docs/GUIA-BACKUP-RESTAURACAO.md)
-e [`docs/BACKUP.md`](docs/BACKUP.md).
+Consulte [`docs/GUIA-BACKUP-RESTAURACAO.md`](docs/GUIA-BACKUP-RESTAURACAO.md)
+para o procedimento do usuário e [`docs/BACKUP.md`](docs/BACKUP.md) para os
+detalhes técnicos.
+
+## Testes e qualidade
+
+A suíte automatizada usa `pytest`, banco SQLite isolado por teste e dados
+fictícios. A última execução registrada aprovou **283 testes**; esse número é o
+resultado histórico da última validação da versão 0.1.0.
+
+```bash
+.venv/bin/python -m pytest
+.venv/bin/ruff check app tests scripts run.py launcher.py build/windows/build_checks.py
+```
+
+Migrações em um diretório descartável:
+
+```bash
+rm -rf /tmp/sistemacursos-alembic
+mkdir -p /tmp/sistemacursos-alembic
+SC_DATA_DIR=/tmp/sistemacursos-alembic .venv/bin/python -m alembic upgrade head
+SC_DATA_DIR=/tmp/sistemacursos-alembic .venv/bin/python -m alembic check
+```
+
+O repositório não inclui workflow de CI; as verificações são executadas
+localmente. Consulte [`docs/TESTING.md`](docs/TESTING.md) para escopo e
+limitações da validação.
 
 ## Segurança e operação local
 
-- Escuta exclusivamente em `127.0.0.1:8000`; não há acesso por LAN, internet ou
-  outro computador.
-- Sem autenticação por design; o uso é individual no computador local.
-- CSRF em todos os formulários POST.
-- Cookies de sessão assinados, `HttpOnly` e `SameSite=Lax`.
-- Cabeçalhos CSP, `X-Frame-Options`, `X-Content-Type-Options`,
+- O servidor escuta somente em `127.0.0.1:8000`; não há acesso por LAN, internet
+  ou outro computador.
+- Não há autenticação por decisão de arquitetura para uso individual local.
+- Todos os formulários POST usam CSRF; o cookie de sessão é assinado, `HttpOnly`
+  e `SameSite=Lax`.
+- As respostas incluem CSP, `X-Frame-Options`, `X-Content-Type-Options`,
   `Referrer-Policy` e `Permissions-Policy`.
-- Consultas parametrizadas via SQLAlchemy; integridade referencial no SQLite.
+- Consultas usam SQLAlchemy; o banco usa chaves estrangeiras e exclusão lógica.
 - O arquivo `secret.key` protege apenas a sessão local/CSRF e não é versionado.
 - O instalador não cria regras de firewall nem configurações de rede.
-- Nenhum dado real de alunos, responsáveis ou pagamentos deve ser usado em
-  testes, exemplos ou issues.
 
-Consulte [`docs/SECURITY.md`](docs/SECURITY.md).
+Detalhes e recomendações em [`docs/SECURITY.md`](docs/SECURITY.md).
 
 ## Limitações conhecidas
 
@@ -245,36 +215,27 @@ Consulte [`docs/SECURITY.md`](docs/SECURITY.md).
 - Não há integração com impressora; recibos e relatórios são gerados em PDF e
   Excel.
 
-## Estado atual
-
-- Versão **0.1.0** concluída e instalada com sucesso em ambiente Windows de
-  destino.
-- Suíte automatizada documentada com **283 testes aprovados**.
-- O código-fonte, scripts de build, documentação e testes estão neste
-  repositório; executáveis, instaladores, pacotes de entrega, dados locais e
-  segredos não são versionados.
-- Este repositório está preparado para publicação como projeto de portfólio; a
-  documentação para o usuário final também está disponível em
-  [`docs/MANUAL-OPERACAO.md`](docs/MANUAL-OPERACAO.md) e
-  [`docs/INSTALACAO-USUARIO.md`](docs/INSTALACAO-USUARIO.md).
-
 ## Documentação
 
-- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — arquitetura e decisões técnicas.
-- [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md) — ambiente e fluxo de desenvolvimento.
-- [`docs/BUILD-WINDOWS.md`](docs/BUILD-WINDOWS.md) — executável e instalador Windows.
-- [`docs/TESTING.md`](docs/TESTING.md) — testes, lint e verificações.
-- [`docs/SECURITY.md`](docs/SECURITY.md) — modelo de segurança e privacidade.
-- [`docs/DATABASE.md`](docs/DATABASE.md) — banco de dados e migrações.
-- [`docs/BACKUP.md`](docs/BACKUP.md) — referência técnica de backup e restauração.
-- [`docs/INSTALACAO-USUARIO.md`](docs/INSTALACAO-USUARIO.md) — instalação para o usuário.
-- [`docs/MANUAL-OPERACAO.md`](docs/MANUAL-OPERACAO.md) — manual de operação.
-- [`docs/GUIA-BACKUP-RESTAURACAO.md`](docs/GUIA-BACKUP-RESTAURACAO.md) — backup e restauração para o usuário.
-- [`docs/RECUPERACAO.md`](docs/RECUPERACAO.md) — recuperação e diagnóstico.
-- [`docs/INSTALACAO-WINDOWS.md`](docs/INSTALACAO-WINDOWS.md) — referência técnica de implantação Windows.
-- [`docs/CHECKLIST-IMPLANTACAO.md`](docs/CHECKLIST-IMPLANTACAO.md) — checklist de implantação.
-- [`docs/HOMOLOGACAO-COMPUTADOR-B.md`](docs/HOMOLOGACAO-COMPUTADOR-B.md) — roteiro de homologação em segundo computador.
-- [`CONTRIBUTING.md`](CONTRIBUTING.md) — diretrizes para contribuições.
+- **Uso:** [`Instalação`](docs/INSTALACAO-USUARIO.md), [`Manual de operação`](docs/MANUAL-OPERACAO.md),
+  [`Backup e restauração`](docs/GUIA-BACKUP-RESTAURACAO.md) e
+  [`Recuperação`](docs/RECUPERACAO.md).
+- **Desenvolvimento:** [`Arquitetura`](docs/ARCHITECTURE.md),
+  [`Desenvolvimento`](docs/DEVELOPMENT.md), [`Banco de dados`](docs/DATABASE.md),
+  [`Testes`](docs/TESTING.md) e [`Segurança`](docs/SECURITY.md).
+- **Build e implantação:** [`Build Windows`](docs/BUILD-WINDOWS.md),
+  [`Implantação Windows`](docs/INSTALACAO-WINDOWS.md),
+  [`Checklist de implantação`](docs/CHECKLIST-IMPLANTACAO.md) e
+  [`Homologação em segundo computador`](docs/HOMOLOGACAO-COMPUTADOR-B.md).
+- **Referência técnica de backup:** [`docs/BACKUP.md`](docs/BACKUP.md).
+- **Contribuição:** [`CONTRIBUTING.md`](CONTRIBUTING.md).
+
+## Estado do projeto
+
+A versão **0.1.0** foi concluída e instalada com sucesso em ambiente Windows de
+destino. Este repositório mantém o código-fonte, os testes, os scripts de build e
+a documentação; executáveis, instaladores, pacotes de entrega, bancos, backups e
+segredos não são versionados.
 
 ## Licença e direitos autorais
 
@@ -283,6 +244,6 @@ código aberto** (MIT, GPL, Apache ou equivalente). A publicação do código n�
 autoriza reutilização, modificação ou redistribuição além do permitido pela
 legislação aplicável e pelos direitos autorais dos respectivos titulares.
 
-Os avisos de direitos autorais e licenças de dependências de terceiros devem ser
+Avisos de direitos autorais e licenças de dependências de terceiros devem ser
 preservados. Consulte [`CONTRIBUTING.md`](CONTRIBUTING.md) antes de propor
 contribuições.

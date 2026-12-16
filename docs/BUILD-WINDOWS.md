@@ -111,10 +111,10 @@ O script `installer/sistema-cursos.nsi`:
   é feita separadamente pelo atalho `Remover dados permanentemente`, com
   confirmação `APAGAR`.
 
-Os documentos incluídos pelo instalador ficam em `installer/sistema-cursos.nsi`
-e devem existir no repositório. Alterações no script do instalador só devem ser
-feitas com revisão e testes no Windows; o binário validado não é modificado por
-mudanças posteriores de documentação do repositório.
+O instalador inclui os documentos referenciados em `installer/sistema-cursos.nsi`;
+todos devem existir no repositório. Alterações no script do instalador só devem
+ser feitas com revisão e testes no Windows; o binário validado não é modificado
+por mudanças posteriores de documentação do repositório.
 
 ## 5. Validação após o build
 

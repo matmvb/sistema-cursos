@@ -7,7 +7,7 @@ banco de dados ou qualquer ferramenta de desenvolvimento.
 ## 1. O que você precisa
 
 - Computador Windows x64. A referência validada é Windows 11 x64; o Windows 10
-  ainda não foi validado fisicamente neste pacote.
+  não foi validado separadamente.
 - Permissão de administrador para instalar ou desinstalar.
 - Navegador atualizado: Microsoft Edge, Google Chrome ou Mozilla Firefox.
 - Espaço livre em disco para o programa e para os dados.
@@ -128,15 +128,17 @@ certeza:
 5. Aguarde a confirmação de remoção.
 
 Essa ação apaga o banco de dados, backups, históricos, logs, configurações e a
-chave de sessão local. Consulte o **Manual de operação** e o guia
-**Backup e Restauração** para os procedimentos completos.
+chave de sessão local. Consulte o [Manual de operação](MANUAL-OPERACAO.md) e o
+[guia de Backup e Restauração](GUIA-BACKUP-RESTAURACAO.md) para os procedimentos
+completos.
 
 ## 8. Se algo não abrir
 
 1. Confirme que a janela de controle do servidor está aberta.
 2. Confirme o endereço `http://127.0.0.1:8000`.
 3. Use o atalho **Verificar servidor** no menu Iniciar.
-4. Consulte o documento **Recuperação** (`Recuperacao.pdf`).
+4. Consulte o [guia de Recuperação](RECUPERACAO.md) (também disponível como
+   `Recuperacao.pdf` no pacote de instalação).
 5. Se precisar de suporte, informe a mensagem exibida, o horário aproximado e as
    últimas linhas de `C:\ProgramData\SistemaCursos\logs\app.log`. Nunca envie o
    arquivo `secret.key` nem dados pessoais desnecessários.

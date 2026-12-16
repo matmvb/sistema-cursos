@@ -6,7 +6,7 @@ a dia. Não é necessário saber programar.
 ## 1. O que é necessário
 
 - Um computador Windows x64. A referência validada é Windows 11 x64; o Windows
-  10 ainda não foi validado fisicamente.
+  10 não foi validado separadamente.
 - O SistemaCursos instalado nesse computador.
 - Um navegador atualizado (Microsoft Edge, Google Chrome ou Mozilla Firefox).
 - Uma pasta ou mídia externa (pen drive ou HD externo) para guardar cópias dos
@@ -210,8 +210,9 @@ Verifique, nesta ordem:
    antes de tentar novamente.
 
 Como o acesso é somente local, problemas de rede, Wi-Fi, IP ou firewall não se
-aplicam a este sistema. Para situações mais detalhadas, consulte o documento
-**Recuperação** (`Recuperacao.pdf`).
+aplicam a este sistema. Para situações mais detalhadas, consulte o
+[guia de Recuperação](RECUPERACAO.md) (também disponível como `Recuperacao.pdf`
+no pacote de instalação).
 
 ## 14. Desinstalar sem perder dados
 
